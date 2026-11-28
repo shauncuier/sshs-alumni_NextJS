@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-28
+
 ### Added
 - **Admin → Settings → Security:** switches for the robot check on the public forms
   (Cloudflare Turnstile) and for the receipt reader that fills in the transaction ID from
@@ -221,7 +223,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.7.5...v1.8.0
