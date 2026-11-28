@@ -3,6 +3,7 @@ import { requireTurnstile, turnstileSiteKey } from "@/lib/turnstile";
 import { POST as contact } from "@/app/api/contact/route";
 import { POST as emailCode } from "@/app/api/auth/email-otp/route";
 import { resetDatabase } from "./helpers/db";
+import { setSiteSwitch } from "@/lib/site-switches";
 
 type Verdict = { success: boolean; action?: string; hostname?: string; "error-codes"?: string[]; metadata?: { result_with_testing_key?: boolean } };
 const calls: URLSearchParams[] = [];
@@ -22,6 +23,8 @@ beforeEach(async () => {
     return new Response(JSON.stringify(verdict), { status: 200, headers: { "content-type": "application/json" } });
   });
   await resetDatabase();
+  // Off by default since 2026-11-28; these tests are about the check itself.
+  await setSiteSwitch("turnstile", true, "admin@example.test");
 });
 
 afterEach(() => {
@@ -32,15 +35,32 @@ afterEach(() => {
 describe("Turnstile robot check", () => {
   it("is off, and shows no widget, until the secret is set", async () => {
     vi.stubEnv("TURNSTILE_SECRET", "");
-    expect(turnstileSiteKey()).toBeNull();
+    expect(await turnstileSiteKey()).toBeNull();
     await expect(requireTurnstile(undefined, "contact")).resolves.toBeUndefined();
     expect(calls).toHaveLength(0);
   });
 
-  it("serves the site's widget key once on", () => {
-    expect(turnstileSiteKey()).toBe("0x4AAAAAAGCTTELzTXn4bBMG");
+  it("serves the site's widget key once on", async () => {
+    expect(await turnstileSiteKey()).toBe("0x4AAAAAAGCTTELzTXn4bBMG");
     vi.stubEnv("TURNSTILE_SITE_KEY", "1x00000000000000000000AA");
-    expect(turnstileSiteKey()).toBe("1x00000000000000000000AA");
+    expect(await turnstileSiteKey()).toBe("1x00000000000000000000AA");
+  });
+
+  it("is off by default until an admin switches it on", async () => {
+    await resetDatabase();
+    expect(await turnstileSiteKey()).toBeNull();
+    await expect(requireTurnstile(undefined, "contact")).resolves.toBeUndefined();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("an admin can switch it off and on again in Settings → Security, without touching the secret", async () => {
+    await setSiteSwitch("turnstile", false, "admin@example.test");
+    expect(await turnstileSiteKey()).toBeNull();
+    await expect(requireTurnstile(undefined, "contact")).resolves.toBeUndefined();
+    expect(calls).toHaveLength(0);
+    await setSiteSwitch("turnstile", true, "admin@example.test");
+    expect(await turnstileSiteKey()).toBe("0x4AAAAAAGCTTELzTXn4bBMG");
+    await expect(requireTurnstile(undefined, "contact")).rejects.toMatchObject({ code: "TURNSTILE_FAILED" });
   });
 
   it("accepts a token Cloudflare confirms for this action and our own site", async () => {

@@ -95,6 +95,7 @@ function VerificationReviewContent() {
       const ocrRes = await fetch("/api/media/ocr", { method: "POST", body: formData });
       if (!ocrRes.ok) throw new Error("OCR scan failed.");
       const data = await ocrRes.json();
+      if (data.disabled) throw new Error("The receipt reader is switched off (Settings → Security).");
       setOcrScan({ scanning: false, forTarget: target, result: data });
     } catch (err) {
       setOcrScan({ scanning: false, forTarget: target, error: (err as Error).message });

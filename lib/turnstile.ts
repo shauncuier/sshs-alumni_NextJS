@@ -1,4 +1,5 @@
 import { AppError } from "@/lib/app-error";
+import { siteSwitchOn } from "@/lib/site-switches";
 
 /**
  * Cloudflare Turnstile: a bot check on the public forms. The browser gets a token
@@ -6,6 +7,7 @@ import { AppError } from "@/lib/app-error";
  * the handler redeems it here with Cloudflare before doing anything else.
  *
  * Off until TURNSTILE_SECRET is set (hPanel env), so a deploy without it changes nothing.
+ * Admins can also switch it off in Admin → Settings → Security (lib/site-switches.ts).
  * TURNSTILE_SITE_KEY: the public widget key (defaults to the site's widget).
  * TURNSTILE_HOSTNAMES: comma-separated pages the token may come from (defaults to the
  * site address in NEXT_PUBLIC_APP_URL, with and without www).
@@ -17,13 +19,15 @@ const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverif
 const DEFAULT_SITE_KEY = "0x4AAAAAAGCTTELzTXn4bBMG";
 const MAX_TOKEN_LENGTH = 2048;
 
-export function turnstileEnabled(): boolean {
-  return Boolean(process.env.TURNSTILE_SECRET?.trim());
+/** On when the secret is set and no admin has switched the check off. */
+export async function turnstileEnabled(): Promise<boolean> {
+  if (!process.env.TURNSTILE_SECRET?.trim()) return false;
+  return siteSwitchOn("turnstile");
 }
 
 /** The public key the widget needs, or null while the check is off. */
-export function turnstileSiteKey(): string | null {
-  if (!turnstileEnabled()) return null;
+export async function turnstileSiteKey(): Promise<string | null> {
+  if (!(await turnstileEnabled())) return null;
   return process.env.TURNSTILE_SITE_KEY?.trim() || DEFAULT_SITE_KEY;
 }
 
@@ -64,6 +68,7 @@ const failed = () => new AppError("TURNSTILE_FAILED", 403, "The robot check fail
 export async function requireTurnstile(token: unknown, action: TurnstileAction, remoteIp?: string | null): Promise<void> {
   const secret = process.env.TURNSTILE_SECRET?.trim();
   if (!secret) return;
+  if (!(await siteSwitchOn("turnstile"))) return;
   const hostnames = expectedHostnames();
   if (typeof token !== "string" || token.length === 0 || token.length > MAX_TOKEN_LENGTH || hostnames.size === 0) {
     throw failed();

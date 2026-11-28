@@ -2,12 +2,20 @@ import { NextResponse } from "next/server";
 import { AppError } from "@/lib/app-error";
 import { OCR_LIMITS, performOcr, validateOcrImage } from "@/lib/media/ocr";
 import { readLimitedFormData, requireRateLimit, requireSameOrigin } from "@/lib/request-security";
+import { siteSwitchOn } from "@/lib/site-switches";
+
+// GET /api/media/ocr — whether the receipt reader is on (Admin → Settings → Security).
+export async function GET() {
+  return NextResponse.json({ enabled: await siteSwitchOn("receipt-ocr") }, { headers: { "Cache-Control": "no-store" } });
+}
 
 export async function POST(req: Request) {
   try {
     requireSameOrigin(req);
     requireRateLimit(req, "ocr", { limit: 3, windowMs: 10 * 60_000 });
     const formData = await readLimitedFormData(req, OCR_LIMITS.maxBytes + 64 * 1024);
+    // Switched off by an admin: the upload has been read, nothing is scanned.
+    if (!(await siteSwitchOn("receipt-ocr"))) return NextResponse.json({ success: false, disabled: true, detectedTrxId: null });
     const file = formData.get("file");
 
     if (!file || !(file instanceof File)) {

@@ -21,6 +21,7 @@ vi.mock("@/lib/bulksmsbd", async (importOriginal) => {
 import { requestPasswordResetCode, resetPasswordWithPhone } from "@/lib/password-reset";
 import { resetSmsOutage } from "@/lib/phone-otp";
 import { authorizeCredentials } from "@/lib/auth";
+import { setSiteSwitch } from "@/lib/site-switches";
 
 beforeEach(async () => {
   sms.sent = [];
@@ -92,6 +93,7 @@ describe("forgot password by SMS code", () => {
   it("the routes need a passing robot check and keep the email out of failures", async () => {
     const me = await withPhone("01711000111");
     vi.stubEnv("TURNSTILE_SECRET", "test-secret");
+    await setSiteSwitch("turnstile", true, "admin@example.test");
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ success: false, "error-codes": ["invalid-input-response"] }), { status: 200 }));
     const { POST: request } = await import("@/app/api/auth/password-reset/request/route");
     const { POST: reset } = await import("@/app/api/auth/password-reset/route");

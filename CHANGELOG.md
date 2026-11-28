@@ -8,6 +8,15 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+- **Admin → Settings → Security:** switches for the robot check on the public forms
+  (Cloudflare Turnstile) and for the receipt reader that fills in the transaction ID from
+  a payment screenshot. Admins switch each on or off; every change is in the activity log.
+
+### Changed
+- The robot check and the receipt reader are **off** for now, so neither can get in the
+  way of registration. Members type the transaction ID from their payment themselves.
+
 ## [1.10.0] - 2026-11-28
 
 ### Changed

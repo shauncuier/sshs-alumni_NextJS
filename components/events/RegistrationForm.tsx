@@ -143,10 +143,27 @@ export default function RegistrationForm({
   const [paymentReceiptPreview, setPaymentReceiptPreview] = useState<string | null>(null);
   const [isScanningReceipt, setIsScanningReceipt] = useState(false);
   const [ocrDetectedTrx, setOcrDetectedTrx] = useState<string | null>(null);
+  // The receipt reader can be switched off in Admin → Settings → Security; then the
+  // screenshot is not sent to be read. Unknown until loaded: assume off (the member
+  // can always type the transaction ID).
+  const [ocrEnabled, setOcrEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [existingAccount, setExistingAccount] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [joined, setJoined] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/media/ocr", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive) setOcrEnabled(d?.enabled === true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -220,6 +237,7 @@ export default function RegistrationForm({
     if (file.type.startsWith("image/")) {
       const url = URL.createObjectURL(file);
       setPaymentReceiptPreview(url);
+      if (!ocrEnabled) return;
 
       // Trigger automatic OCR scan to read Transaction ID from screenshot
       setIsScanningReceipt(true);
