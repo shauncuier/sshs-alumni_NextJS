@@ -8,6 +8,18 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Fixed
+- **Joining from a phone on a weak connection.** The join form now shrinks the profile
+  photo, the proof document (when it is a picture) and the payment screenshot to the size
+  the site keeps anyway before sending them, so a phone uploads about 1–2 MB instead of
+  10–20 MB. If the connection still drops, the member sees "The connection dropped while
+  sending your form…" with their details still filled in, instead of "Failed to fetch".
+- **Fewer and shorter switches to the read-only backup.** When the hosting's database
+  refuses a new connection, the site tries once more a second later before switching to
+  the backup copy, and once on the backup it goes back after about a minute of the main
+  database working instead of three. On 28 November the database refused connections five
+  times for under 30 seconds each, and each time the site stayed read-only for 3 minutes.
+
 ## [1.11.0] - 2026-11-28
 
 ### Added

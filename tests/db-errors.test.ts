@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dbErrorDetail, dbReason, isDbUnavailable, isHardDbOutage } from "@/lib/db-errors";
+import { dbErrorDetail, dbReason, isConnectFailure, isDbUnavailable, isHardDbOutage } from "@/lib/db-errors";
 import { AppError } from "@/lib/app-error";
 
 // Messages as the live site logged them (2026-11-18/19) and as the MariaDB driver words them.
@@ -71,6 +71,20 @@ describe("isDbUnavailable", () => {
     expect(isDbUnavailable(busy)).toBe(true);
     expect(isHardDbOutage(busy)).toBe(false);
     expect(isHardDbOutage(new TypeError("Cannot read properties of undefined"))).toBe(false);
+  });
+
+  it("knows when no connection could be opened at all, so nothing reached the database", () => {
+    const socket = Object.assign(new Error("Database error. Code: `45028`."), {
+      code: "P2039",
+      meta: { driverAdapterError: { cause: { code: 45028, message: "pool failed to retrieve a connection from pool (pool connections: active=0 idle=0 limit=5)", cause: "(conn:76699872, no: 45012, SQLState: 08S01) Connection timeout: failed to create socket after 5001ms" } } },
+    });
+    expect(isConnectFailure(socket)).toBe(true);
+    expect(isConnectFailure(new Error("connect ECONNREFUSED 127.0.0.1:3306"))).toBe(true);
+    // Lost permissions: the server answered, retrying does not help.
+    expect(isConnectFailure(denied)).toBe(false);
+    // A connection that dropped mid-query may already have changed something: never retried.
+    expect(isConnectFailure(new Error("Connection lost: The server closed the connection. PROTOCOL_CONNECTION_LOST"))).toBe(false);
+    expect(isConnectFailure(new Error("pool timeout: failed to retrieve a connection from pool after 10001ms (pool connections: active=5 idle=0 limit=5)"))).toBe(false);
   });
 
   it("leaves bugs and bad input alone", () => {

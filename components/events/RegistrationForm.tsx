@@ -8,6 +8,7 @@ import { computeFee, discountOff, formatTaka, isChildGuestType, MAX_CHILD_GUEST_
 import type { PublicDiscount } from "@/lib/events/discounts";
 import { PAYMENT_METHODS, type MemberRegistration, type PublicEvent } from "@/lib/events/types";
 import { PROOF_ACCEPT, PROOF_MAX_BYTES, PROOF_TYPES } from "@/lib/members/proof-types";
+import { CONNECTION_LOST_MESSAGE, isNetworkError, shrinkImage } from "@/lib/media/shrink-image";
 import { SUBCOMMITTEES } from "@/lib/volunteers-types";
 import ContactVerifyField, { type ContactVerification, useCodeRequired } from "./ContactVerifyField";
 import { FIRST_SSC_BATCH } from "@/lib/data";
@@ -387,26 +388,44 @@ export default function RegistrationForm({
         if (!/^\d{4}$/.test(payerLast4)) throw new Error("Type the last 4 digits of the number or account you paid from.");
       }
       // Joining sends the photo and the proof along, so it goes as multipart; signed-in members stay JSON unless sending a payment receipt.
+      // Images are scaled to the size the server keeps anyway (lib/media/shrink-image.ts),
+      // so a phone uploads 1–2 MB instead of 10–20 MB.
+      const send = async (init: RequestInit): Promise<Response> => {
+        try {
+          return await fetch(`/api/events/${event.slug}/rsvp`, { method: "POST", ...init });
+        } catch (err) {
+          // The browser's own "Failed to fetch": the form never reached the server.
+          if (isNetworkError(err)) throw new Error(CONNECTION_LOST_MESSAGE);
+          throw err;
+        }
+      };
       let res: Response;
       if (needsAccount) {
         if (!photo) throw new Error("Please add a profile photo.");
         const problem = proofProblem();
         if (problem || !proof) throw new Error(problem ?? PROOF_MISSING);
+        const [photoUpload, proofUpload, receiptUpload] = await Promise.all([
+          shrinkImage(photo, { minSide: PHOTO_MIN_SIDE }),
+          shrinkImage(proof),
+          paymentReceipt ? shrinkImage(paymentReceipt) : Promise.resolve(null),
+        ]);
         const form = new FormData();
         form.append("payload", payload);
-        form.append("photo", photo);
-        form.append("proof", proof);
-        if (paymentReceipt) form.append("paymentReceipt", paymentReceipt);
-        res = await fetch(`/api/events/${event.slug}/rsvp`, { method: "POST", body: form });
+        form.append("photo", photoUpload);
+        form.append("proof", proofUpload);
+        if (receiptUpload) form.append("paymentReceipt", receiptUpload);
+        res = await send({ body: form });
       } else if (paymentReceipt) {
         const form = new FormData();
         form.append("payload", payload);
-        form.append("paymentReceipt", paymentReceipt);
-        res = await fetch(`/api/events/${event.slug}/rsvp`, { method: "POST", body: form });
+        form.append("paymentReceipt", await shrinkImage(paymentReceipt));
+        res = await send({ body: form });
       } else {
-        res = await fetch(`/api/events/${event.slug}/rsvp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
+        res = await send({ headers: { "Content-Type": "application/json" }, body: payload });
       }
-      const body = await res.json();
+      // A proxy error page (Cloudflare, Hostinger) is HTML, not our JSON answer.
+      const body = await res.json().catch(() => null);
+      if (!body) throw new Error("The site did not answer properly. Please wait a minute and press the button again; your details are still filled in.");
       if (!res.ok) {
         if (body.code === "EMAIL_EXISTS") setExistingAccount(true);
         // The 30-minute verification ran out while filling in the form: verify again on step 1.

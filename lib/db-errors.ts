@@ -49,6 +49,15 @@ export function isHardDbOutage(err: unknown): boolean {
   return PERMISSION.test(text) || CANNOT_CONNECT.test(text);
 }
 
+/**
+ * No connection could be opened, so the query never reached the database: safe to try
+ * again, writes included. Lost permissions and connections that dropped mid-query are not.
+ */
+export function isConnectFailure(err: unknown): boolean {
+  const text = describe(err);
+  return CANNOT_CONNECT.test(text) && !PERMISSION.test(text);
+}
+
 /** Which kind of outage: lost permissions (fix in hPanel) or no connection at all. */
 export function dbReason(err: unknown): "permission" | "down" {
   return PERMISSION.test(describe(err)) ? "permission" : "down";

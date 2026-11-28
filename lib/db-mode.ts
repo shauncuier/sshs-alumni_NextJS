@@ -3,15 +3,19 @@
  * ("standby", read-only). See lib/prisma.ts for the switch itself and
  * lib/standby-sync.ts for how the copy is kept up to date.
  *
+ * - A connection that could not be opened is tried once more after a second
+ *   (retryConnectFailure, used by lib/prisma.ts): on 2026-11-28 the host refused a new
+ *   connection five times, each time for under 30 seconds.
  * - One error showing the server refused us (no connection could be opened, or lost
  *   permissions: isHardDbOutage in lib/db-errors.ts) switches this process to the
  *   standby, when one is configured (STANDBY_DATABASE_URL). Other "database unavailable"
  *   errors (a busy pool) need two within a minute. Each process makes only about one
  *   query a minute on a quiet site, so on 2026-11-24 10:50 UTC "two within a minute"
  *   took 86 s to happen while signed-in members saw errors.
- * - While on the standby, the main database is tried every 30 seconds; it must answer
- *   six times in a row (about 3 minutes) before the site switches back. On 2026-11-24 it
- *   switched back after two good answers and failed again 30 s later.
+ * - While on the standby, the main database is tried every 10 seconds; it must answer
+ *   six times in a row (about a minute) before the site switches back. On 2026-11-24 it
+ *   switched back after two good answers and failed again 30 s later. Until 2026-11-28
+ *   the checks were 30 s apart: every blip kept the site read-only for 3 minutes.
  * - The mode is also written to UPLOADS_DIR/.db-mode.json, so the other server processes
  *   follow within a few seconds instead of each waiting for its own failures.
  *
@@ -20,6 +24,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { isConnectFailure } from "@/lib/db-errors";
 
 // Same folder as uploadsRoot() in lib/media/avatars.ts, without loading that module
 // (and sharp) wherever the Prisma client is used.
@@ -31,8 +36,9 @@ export type DbMode = "primary" | "standby";
 
 export const SWITCH_AFTER_FAILURES = 2;
 export const FAILURE_WINDOW_MS = 60_000;
-export const PROBE_EVERY_MS = 30_000;
+export const PROBE_EVERY_MS = 10_000;
 export const BACK_AFTER_PASSES = 6;
+export const CONNECT_RETRY_DELAY_MS = 1_000;
 const FILE_CHECK_MS = 5_000;
 
 interface ModeFile {
@@ -129,6 +135,23 @@ export function noteDbFailure(now = Date.now(), hard = false): boolean {
     return true;
   }
   return false;
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Runs `run`; when no connection could be opened (isConnectFailure: nothing reached the
+ * database, so writes are safe to repeat) waits a second and runs it once more. Any
+ * other error, or a second failure, is thrown as it is.
+ */
+export async function retryConnectFailure<T>(run: () => Promise<T>, { wait = sleep }: { wait?: (ms: number) => Promise<void> } = {}): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    if (!isConnectFailure(err)) throw err;
+    await wait(CONNECT_RETRY_DELAY_MS);
+    return run();
+  }
 }
 
 /** lib/prisma.ts registers how to try the main database (one real table read). */

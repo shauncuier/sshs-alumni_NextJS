@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { AppError } from "@/lib/app-error";
 import { DB_UNAVAILABLE_MESSAGE, dbErrorDetail, isDbUnavailable, isHardDbOutage } from "@/lib/db-errors";
-import { currentMode, noteDbFailure, registerPrimaryCheck } from "@/lib/db-mode";
+import { currentMode, noteDbFailure, registerPrimaryCheck, retryConnectFailure } from "@/lib/db-mode";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -266,7 +266,8 @@ function withFailover(primary: PrismaClient, standby: PrismaClient | null): Pris
       async $allOperations({ model, operation, args, query }) {
         if (standby && currentMode() === "standby") return onStandby(standby, model, operation, args);
         try {
-          return await query(args);
+          // A connection the host refused for a moment gets one more try a second later.
+          return await retryConnectFailure(() => query(args));
         } catch (err) {
           if (!isDbUnavailable(err) || err instanceof AppError) throw err;
           const switched = standby ? noteDbFailure(Date.now(), isHardDbOutage(err)) : false;

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentMode, noteDbFailure, probePrimary, registerPrimaryCheck, resetDbMode, setMode } from "@/lib/db-mode";
+import { BACK_AFTER_PASSES, PROBE_EVERY_MS, currentMode, noteDbFailure, probePrimary, registerPrimaryCheck, resetDbMode, retryConnectFailure, setMode } from "@/lib/db-mode";
 
 const modeFile = () => path.join(process.env.UPLOADS_DIR!, ".db-mode.json");
 
@@ -76,5 +76,60 @@ describe("db mode", () => {
     // Another process: fresh memory, same file.
     resetDbMode();
     expect(currentMode(t + 10_000)).toBe("standby");
+  });
+
+  it("goes back after about a minute of good checks, not three", () => {
+    // 2026-11-28: five outages, each over by the first check 30 s later, each kept the
+    // site read-only for exactly 3 minutes.
+    expect(PROBE_EVERY_MS * BACK_AFTER_PASSES).toBe(60_000);
+  });
+});
+
+describe("retrying a connection that could not be opened", () => {
+  const refused = () => new Error("Connection timeout: failed to create socket after 5000ms (no: 45012)");
+
+  it("tries once more after a short wait and never sees the blip when that works", async () => {
+    let calls = 0;
+    const waits: number[] = [];
+    const result = await retryConnectFailure(
+      async () => {
+        calls += 1;
+        if (calls === 1) throw refused();
+        return "rows";
+      },
+      { wait: async (ms) => void waits.push(ms) },
+    );
+    expect(result).toBe("rows");
+    expect(calls).toBe(2);
+    expect(waits).toEqual([1000]);
+  });
+
+  it("gives up after one retry with the second error", async () => {
+    let calls = 0;
+    const err = await retryConnectFailure(
+      async () => {
+        calls += 1;
+        throw new Error(`failed to create socket (try ${calls})`);
+      },
+      { wait: async () => {} },
+    ).catch((e) => e);
+    expect(calls).toBe(2);
+    expect((err as Error).message).toContain("try 2");
+  });
+
+  it("does not retry other errors", async () => {
+    for (const error of [new Error("SELECT command denied to user (1142)"), new Error("Unique constraint failed"), new Error("PROTOCOL_CONNECTION_LOST")]) {
+      let calls = 0;
+      await expect(
+        retryConnectFailure(
+          async () => {
+            calls += 1;
+            throw error;
+          },
+          { wait: async () => {} },
+        ),
+      ).rejects.toBe(error);
+      expect(calls).toBe(1);
+    }
   });
 });
