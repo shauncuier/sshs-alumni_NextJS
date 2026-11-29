@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import type { MemberRegistration } from "@/lib/events/types";
 import { formatTaka } from "@/lib/events/pricing";
+import ChangeTshirtSize from "@/components/events/ChangeTshirtSize";
 
 const STATUS_TEXT: Record<MemberRegistration["status"], string> = {
   CONFIRMED: "Confirmed",
@@ -56,6 +57,18 @@ export default function MyEvents() {
             >
               {getStatusText(r)}
             </div>
+            {r.status !== "CANCELLED" && (r.tshirtEditable ? (
+              <div>
+                <ChangeTshirtSize
+                  saveUrl={`/api/me/registrations/${r.id}/tshirt`}
+                  name="you"
+                  size={r.tshirtSize}
+                  onChanged={(tshirtSize) => setRegistrations((list) => list?.map((x) => (x.id === r.id ? { ...x, tshirtSize } : x)) ?? list)}
+                />
+              </div>
+            ) : r.tshirtSize ? (
+              <div className="text-slate-600">T-shirt size: <span className="font-bold text-slate-900">{r.tshirtSize}</span></div>
+            ) : null)}
             {r.ticket && (
               <button
                 type="button"

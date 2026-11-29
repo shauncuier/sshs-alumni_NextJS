@@ -194,6 +194,9 @@ export interface MemberRegistration {
   donationAmount: number;
   paymentMethod: string | null;
   transactionId: string | null;
+  tshirtSize: string | null;
+  /** The member may still change the T-shirt size (lib/events/tshirt-sizes.ts). */
+  tshirtEditable: boolean;
   createdAt: string;
   ticket: TicketInfo | null;
 }

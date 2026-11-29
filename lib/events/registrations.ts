@@ -24,6 +24,7 @@ import { PAYMENT_METHODS, type AccountInput, type MemberRegistration, type Proof
 import { canonicalPhone, isPhoneClash, PHONE_TAKEN_MESSAGE, requirePhoneFree } from "@/lib/phone-registry";
 import { smsRegistrationConfirmed } from "@/lib/member-sms";
 import { isBanglaQr, normalizeLast4, normalizePaidAt } from "@/lib/payments/bangla-qr";
+import { memberCanChangeTshirt } from "./tshirt-sizes";
 
 const ACTIVE_STATUSES = ["PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN"] as const;
 
@@ -97,6 +98,8 @@ async function toMemberRegistration(reg: EventRegistration & { event: Event }): 
     donationAmount: reg.donationAmount,
     paymentMethod: reg.paymentMethod,
     transactionId: reg.transactionId,
+    tshirtSize: reg.tshirtSize,
+    tshirtEditable: memberCanChangeTshirt(reg, reg.event, new Date()),
     createdAt: reg.createdAt.toISOString(),
     ticket: hasTicket ? await ticketInfo(reg.id) : null,
   };

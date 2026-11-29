@@ -13,6 +13,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
   now shows their size, with a dropdown to change it (S, M, L, XL, XXL), for example when a
   member asks for a bigger one. Only the size changes, not the fee or the tokens, and every
   change is in the activity log.
+- **Members can change their own T-shirt size** in **My Events**, on the dashboard and now
+  also on the profile page, until the event's registration deadline (or the event day). After
+  that, or once a registration is cancelled or checked in, the size is shown and only the
+  committee can change it.
 
 ## [1.12.0] - 2026-11-29
 

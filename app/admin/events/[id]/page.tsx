@@ -37,7 +37,7 @@ import {
 import { TOKEN_KINDS } from "@/lib/events/token-kinds";
 import { OFFLINE_SOURCE } from "@/lib/events/types";
 import ChangeMemberPhoto from "@/components/admin/ChangeMemberPhoto";
-import ChangeTshirtSize from "@/components/admin/ChangeTshirtSize";
+import ChangeTshirtSize from "@/components/events/ChangeTshirtSize";
 
 interface AdminEventStudioProps {
   params: Promise<{ id: string }>;
@@ -1175,8 +1175,7 @@ function AdminEventStudioContent({ params }: AdminEventStudioProps) {
                       )}
                       <div>
                         <ChangeTshirtSize
-                          eventId={event.id}
-                          registrationId={a.id}
+                          saveUrl={`/api/admin/events/${event.id}/registrations/${a.id}/tshirt`}
                           name={a.name}
                           size={a.tshirtSize}
                           onChanged={(tshirtSize) => setAttendees((list) => list.map((x) => (x.id === a.id ? { ...x, tshirtSize } : x)))}

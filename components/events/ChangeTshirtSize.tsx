@@ -6,18 +6,18 @@ import { CONNECTION_LOST_MESSAGE, isNetworkError } from "@/lib/media/shrink-imag
 import { TSHIRT_SIZES } from "@/lib/events/tshirt-sizes";
 
 /**
- * T-shirt size in the event attendees list: shows the size and lets an admin change it.
- * Saved by PUT /api/admin/events/[id]/registrations/[regId]/tshirt, which logs the change.
+ * A T-shirt size dropdown that saves as soon as it changes. Used in the event attendees list
+ * (admins: PUT /api/admin/events/[id]/registrations/[regId]/tshirt) and in My Events (the member
+ * themself: PUT /api/me/registrations/[id]/tshirt). Both routes check and log the change.
  */
 export default function ChangeTshirtSize({
-  eventId,
-  registrationId,
+  saveUrl,
   name,
   size,
   onChanged,
 }: {
-  eventId: string;
-  registrationId: string;
+  /** The PUT route that saves { size }. */
+  saveUrl: string;
   name: string;
   size: string | null;
   onChanged: (size: string) => void;
@@ -32,7 +32,7 @@ export default function ChangeTshirtSize({
     try {
       let res: Response;
       try {
-        res = await fetch(`/api/admin/events/${eventId}/registrations/${registrationId}/tshirt`, {
+        res = await fetch(saveUrl, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ size: next }),

@@ -32,6 +32,7 @@ import { readExperience } from "@/lib/members/experience";
 import { dateOfBirthInput } from "@/lib/members/date-of-birth";
 import { alumniPath } from "@/lib/members/profile-path";
 import VerifyPhonePrompt from "@/components/profile/VerifyPhonePrompt";
+import MyEvents from "@/components/events/MyEvents";
 
 interface ProfileRecord {
   id: string;
@@ -1049,6 +1050,9 @@ export default function ProfilePage() {
 
             {/* Right 4 cols: Side widgets */}
             <div className="lg:col-span-4 space-y-6">
+              {/* My Events: tickets, slips and the T-shirt size the member can still change */}
+              <MyEvents />
+
               {/* Batch Card */}
               <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3">
                 <div className="flex items-center gap-3">
