@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-11-29
+
 ### Fixed
 - **The alumni directory showed only the first 100 members.** It now says how many members
   match ("Showing 100 of 116") and a **Show more members** button loads the rest, 100 at a time.
@@ -241,7 +243,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.11.1...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.11.2...HEAD
+[1.11.2]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.11.1...v1.11.2
 [1.11.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.9.0...v1.10.0
