@@ -218,9 +218,9 @@ function AdminEventStudioContent({ params }: AdminEventStudioProps) {
   };
 
   const handleExportCSV = () => {
-    const header = "Name,Batch,Roll,Section,Blood_Group,Email,Phone,Package,Guests,Source,Head_Count,Fee_BDT,Donation_BDT,Payment_Method,Trx_ID,Status,Membership,Registered_At\n";
+    const header = "Name,Batch,Roll,Section,Blood_Group,Email,Phone,Package,Guests,Source,Head_Count,Tshirt_Size,Fee_BDT,Donation_BDT,Payment_Method,Trx_ID,Status,Membership,Registered_At\n";
     const rows = attendees
-      .map((a) => [a.name, a.batch ?? "", a.rollNumber ?? "", a.section ?? "", a.bloodGroup ?? "", a.email, a.phone, a.packageName ?? "", a.guests.map(formatGuestLine).join(" | "), a.source ?? "", a.headCount, a.totalFee, a.donationAmount, a.paymentMethod ?? "", a.transactionId ?? "", a.status, a.membershipStatus, a.createdAt]
+      .map((a) => [a.name, a.batch ?? "", a.rollNumber ?? "", a.section ?? "", a.bloodGroup ?? "", a.email, a.phone, a.packageName ?? "", a.guests.map(formatGuestLine).join(" | "), a.source ?? "", a.headCount, a.tshirtSize ?? "", a.totalFee, a.donationAmount, a.paymentMethod ?? "", a.transactionId ?? "", a.status, a.membershipStatus, a.createdAt]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","))
       .join("\n");

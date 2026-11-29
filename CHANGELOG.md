@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Changed
+- **The registration exports include the T-shirt size:** a `Tshirt_Size` column in
+  **Export Roster (CSV)** on an event's attendee list and in the export on the events list.
+
 ## [1.13.0] - 2026-11-30
 
 ### Added

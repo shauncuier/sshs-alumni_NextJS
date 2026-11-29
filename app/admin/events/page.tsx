@@ -167,11 +167,11 @@ export default function AdminEventsPage() {
     const body = await res.json();
     if (!res.ok) return showToast(body.error || "Could not export registrations.", "error");
     const rows = (body.registrations as AdminRegistration[]).map((a) =>
-      [a.name, a.batch ?? "", a.email, a.phone, a.packageName ?? "", a.headCount, a.totalFee, a.donationAmount, a.paymentMethod ?? "", a.transactionId ?? "", a.status]
+      [a.name, a.batch ?? "", a.email, a.phone, a.packageName ?? "", a.headCount, a.tshirtSize ?? "", a.totalFee, a.donationAmount, a.paymentMethod ?? "", a.transactionId ?? "", a.status]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     );
-    const csv = "Name,Batch,Email,Phone,Package,Head_Count,Fee_BDT,Donation_BDT,Payment_Method,Trx_ID,Status\n" + rows.join("\n");
+    const csv = "Name,Batch,Email,Phone,Package,Head_Count,Tshirt_Size,Fee_BDT,Donation_BDT,Payment_Method,Trx_ID,Status\n" + rows.join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
     link.href = url;
