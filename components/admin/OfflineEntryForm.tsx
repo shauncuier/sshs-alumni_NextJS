@@ -8,6 +8,7 @@ import { FIRST_SSC_BATCH } from "@/lib/data";
 import { BLOOD_GROUPS } from "@/lib/members/blood-groups";
 import { GENDER_LABELS, GENDERS } from "@/lib/members/gender";
 import { PROOF_TYPES } from "@/lib/members/proof-types";
+import { TSHIRT_SIZES } from "@/lib/events/tshirt-sizes";
 
 const BATCH_YEARS = Array.from({ length: new Date().getFullYear() - FIRST_SSC_BATCH + 1 }, (_, i) => new Date().getFullYear() - i);
 const input = "w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none";
@@ -263,7 +264,7 @@ export default function OfflineEntryForm({ event, canPrint }: { event: PublicEve
           <div>
             <label htmlFor="off-tshirt" className={label}>T-shirt size</label>
             <select id="off-tshirt" className={input} value={tshirtSize} onChange={(e) => setTshirtSize(e.target.value)}>
-              {["S", "M", "L", "XL", "XXL"].map((s) => <option key={s}>{s}</option>)}
+              {TSHIRT_SIZES.map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
         </div>

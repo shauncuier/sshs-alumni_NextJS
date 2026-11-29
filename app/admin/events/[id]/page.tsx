@@ -37,6 +37,7 @@ import {
 import { TOKEN_KINDS } from "@/lib/events/token-kinds";
 import { OFFLINE_SOURCE } from "@/lib/events/types";
 import ChangeMemberPhoto from "@/components/admin/ChangeMemberPhoto";
+import ChangeTshirtSize from "@/components/admin/ChangeTshirtSize";
 
 interface AdminEventStudioProps {
   params: Promise<{ id: string }>;
@@ -1172,6 +1173,15 @@ function AdminEventStudioContent({ params }: AdminEventStudioProps) {
                           via {a.source}
                         </span>
                       )}
+                      <div>
+                        <ChangeTshirtSize
+                          eventId={event.id}
+                          registrationId={a.id}
+                          name={a.name}
+                          size={a.tshirtSize}
+                          onChanged={(tshirtSize) => setAttendees((list) => list.map((x) => (x.id === a.id ? { ...x, tshirtSize } : x)))}
+                        />
+                      </div>
                     </td>
                     <td className="block md:table-cell py-1 md:py-3 md:px-3">
                       {formatTaka(a.totalFee)}{a.donationAmount > 0 && <> + {formatTaka(a.donationAmount)} donation</>}

@@ -8,6 +8,12 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+- **Admins can change a member's T-shirt size** in an event's attendee list: each attendee
+  now shows their size, with a dropdown to change it (S, M, L, XL, XXL), for example when a
+  member asks for a bigger one. Only the size changes, not the fee or the tokens, and every
+  change is in the activity log.
+
 ## [1.12.0] - 2026-11-29
 
 ### Added
