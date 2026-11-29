@@ -176,6 +176,8 @@ export interface NewsItem {
 
 export interface VerificationRequestItem {
   id: string;
+  /** The member's account (for admin actions such as replacing the photo). */
+  userId?: string;
   fullName: string;
   /** The name in Bangla; empty when not given. */
   fullNameBn?: string;

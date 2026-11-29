@@ -18,7 +18,14 @@ export interface SmsContactItem {
   detail?: string;
   /** Registered members only: true when the number was proved by SMS code, false when typed with codes off. */
   phoneVerified?: boolean;
+  /** Registered members only: their photo (admins see hidden ones too), or null when they have none. */
+  avatarUrl?: string | null;
+  /** Registered members only: false when they have not added a photo (the souvenir book needs one). */
+  hasPhoto?: boolean;
 }
+
+/** A real uploaded photo, not the logo placeholder new accounts get. */
+const realPhoto = (url: string | null | undefined): string | null => (url && url !== "/logo.png" && !url.includes("placeholder") ? url : null);
 
 export async function GET() {
   try {
@@ -63,6 +70,7 @@ export async function GET() {
               phoneVerifiedAt: true,
               sscBatch: true,
               profession: true,
+              avatarUrl: true,
             },
           },
         },
@@ -83,6 +91,8 @@ export async function GET() {
             status: u.status,
             detail: u.profile.profession || undefined,
             phoneVerified: u.profile.phoneVerifiedAt !== null,
+            avatarUrl: realPhoto(u.profile.avatarUrl),
+            hasPhoto: realPhoto(u.profile.avatarUrl) !== null,
           });
         }
       }

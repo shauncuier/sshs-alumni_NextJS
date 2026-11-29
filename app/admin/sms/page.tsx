@@ -14,6 +14,7 @@ import {
   Smartphone,
   ShieldCheck,
   ShieldAlert,
+  ImageOff,
   Info,
   Clock,
   Check,
@@ -176,7 +177,7 @@ export default function AdminBulkSmsPage() {
   const [contactsLoading, setContactsLoading] = useState<boolean>(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [groupFilter, setGroupFilter] = useState<"ALL" | "VERIFIED" | "PHONE_UNVERIFIED" | "BATCH_REPS" | "VOLUNTEERS" | "BATCH" | "MANUAL">("ALL");
+  const [groupFilter, setGroupFilter] = useState<"ALL" | "VERIFIED" | "PHONE_UNVERIFIED" | "NO_PHOTO" | "BATCH_REPS" | "VOLUNTEERS" | "BATCH" | "MANUAL">("ALL");
   const [selectedBatch, setSelectedBatch] = useState<number | "">("");
 
   // Manual Input & CSV State
@@ -321,6 +322,8 @@ export default function AdminBulkSmsPage() {
       // Group filter
       if (groupFilter === "VERIFIED" && c.status !== "VERIFIED") return false;
       if (groupFilter === "PHONE_UNVERIFIED" && c.phoneVerified !== false) return false;
+      // Members who have not added a photo (the souvenir book needs one).
+      if (groupFilter === "NO_PHOTO" && c.hasPhoto !== false) return false;
       if (groupFilter === "BATCH_REPS" && c.category !== "BATCH_REP") return false;
       if (groupFilter === "VOLUNTEERS" && c.category !== "VOLUNTEER") return false;
       if (groupFilter === "BATCH" && selectedBatch !== "" && c.batch !== Number(selectedBatch)) return false;
@@ -667,6 +670,19 @@ export default function AdminBulkSmsPage() {
 
               <button
                 type="button"
+                onClick={() => setGroupFilter("NO_PHOTO")}
+                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                  groupFilter === "NO_PHOTO"
+                    ? "bg-rose-600 text-white shadow-xs"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <ImageOff className="w-3.5 h-3.5" />
+                No Photo ({contacts.filter((c) => c.hasPhoto === false).length})
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setGroupFilter("BATCH_REPS")}
                 className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
                   groupFilter === "BATCH_REPS"
@@ -869,9 +885,18 @@ export default function AdminBulkSmsPage() {
                           {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                         </div>
 
-                        <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0">
-                          {contact.name.charAt(0)}
-                        </div>
+                        {contact.avatarUrl ? (
+                          <img loading="lazy" decoding="async" src={contact.avatarUrl} alt="" className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0" />
+                        ) : (
+                          <div
+                            title={contact.hasPhoto === false ? "No photo" : undefined}
+                            className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                              contact.hasPhoto === false ? "bg-rose-50 text-rose-700 border border-dashed border-rose-300" : "bg-slate-200 text-slate-700"
+                            }`}
+                          >
+                            {contact.name.charAt(0)}
+                          </div>
+                        )}
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -904,6 +929,11 @@ export default function AdminBulkSmsPage() {
                             {contact.phoneVerified === false && (
                               <span className="font-sans px-1.5 rounded text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">
                                 Number not verified
+                              </span>
+                            )}
+                            {contact.hasPhoto === false && (
+                              <span className="font-sans px-1.5 rounded text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
+                                No photo
                               </span>
                             )}
                           </div>

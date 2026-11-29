@@ -8,6 +8,7 @@ type RequestStatus = VerificationRequestItem["status"];
 // Shape of one request as returned by GET /api/admin/verifications.
 interface VerificationRequestRow {
   id: string;
+  userId: string;
   sscBatch: number;
   rollNumber: string | null;
   proofDocumentUrl: string | null;
@@ -61,6 +62,7 @@ function toItem(row: VerificationRequestRow): VerificationRequestItem {
   );
   return {
     id: row.id,
+    userId: row.userId,
     fullName: profile?.fullName ?? row.user.email,
     fullNameBn: profile?.fullNameBn ?? "",
     email: row.user.email,

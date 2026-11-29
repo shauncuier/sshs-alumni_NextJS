@@ -6,6 +6,7 @@ import type { VerificationRequestItem } from "@/lib/data";
 import { fetchVerificationRequests } from "@/lib/admin-verifications";
 import Link from "next/link";
 import ProofOfStudy from "@/components/admin/ProofOfStudy";
+import ChangeMemberPhoto from "@/components/admin/ChangeMemberPhoto";
 import { Search, Check, ArrowRight, CheckCircle2, CreditCard, Copy, ShieldCheck } from "lucide-react";
 
 export default function AdminAlumniPage() {
@@ -198,6 +199,13 @@ export default function AdminAlumniPage() {
                       <div>
                         <div className="font-bold text-slate-900">{r.fullName}</div>
                         <div className="text-slate-400 text-[11px]">{r.email}</div>
+                        {r.userId && (
+                          <ChangeMemberPhoto
+                            userId={r.userId}
+                            name={r.fullName}
+                            onChanged={(avatarUrl) => setRequests((list) => list.map((x) => (x.userId === r.userId ? { ...x, avatarUrl } : x)))}
+                          />
+                        )}
                       </div>
                     </div>
                   </td>

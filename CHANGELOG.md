@@ -8,6 +8,16 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+- **Admins can change a member's photo,** for example a clearer one for the souvenir book:
+  **Change photo** next to each member in Admin → Members and in an event's attendee list.
+  The new photo is used everywhere (profile, directory, ID card, printed lists and the
+  souvenir zip), gets the same checks as a member's own upload, and every change is in the
+  activity log.
+- **Bulk SMS shows members' photos.** Each member in the contact list has their photo, or a
+  "No photo" label, and a **No Photo** filter picks everyone without one, so the committee
+  can text them to add a photo for the souvenir book.
+
 ## [1.11.2] - 2026-11-29
 
 ### Fixed

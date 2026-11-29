@@ -33,6 +33,22 @@ describe("SMS contacts", () => {
     expect(byId[`usr-${typed.id}`]).toMatchObject({ normalizedPhone: "8801811000222", phoneVerified: false });
   });
 
+  it("shows each member's photo and marks those without one", async () => {
+    const admin = await makeMember({ role: "ADMIN" });
+    session.user = { ...admin, role: "ADMIN" };
+    const withPhoto = await makeMember();
+    const noPhoto = await makeMember();
+    const photo = "/api/media/avatars/0123456789abcdef0123456789abcdef/avatar.webp";
+    await prisma.alumniProfile.update({ where: { userId: withPhoto.id }, data: { phone: "01711000333", avatarUrl: photo } });
+    await prisma.alumniProfile.update({ where: { userId: noPhoto.id }, data: { phone: "01711000444", avatarUrl: "/logo.png" } });
+
+    const { contacts } = (await (await contactsRoute()).json()) as { contacts: SmsContactItem[] };
+    const byId = Object.fromEntries(contacts.map((c) => [c.id, c]));
+    expect(byId[`usr-${withPhoto.id}`]).toMatchObject({ avatarUrl: photo, hasPhoto: true });
+    // New accounts get the logo as a placeholder: that is no photo.
+    expect(byId[`usr-${noPhoto.id}`]).toMatchObject({ avatarUrl: null, hasPhoto: false });
+  });
+
   it("is for admins only", async () => {
     const member = await makeMember();
     session.user = { ...member, role: "ALUMNI" };

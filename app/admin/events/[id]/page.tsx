@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { TOKEN_KINDS } from "@/lib/events/token-kinds";
 import { OFFLINE_SOURCE } from "@/lib/events/types";
+import ChangeMemberPhoto from "@/components/admin/ChangeMemberPhoto";
 
 interface AdminEventStudioProps {
   params: Promise<{ id: string }>;
@@ -1132,9 +1133,16 @@ function AdminEventStudioContent({ params }: AdminEventStudioProps) {
                             )}
                           </div>
                           <div className="text-slate-500">{a.email.endsWith(".invalid") ? "no email" : a.email} · {a.phone}</div>
-                          {a.avatarUrl?.startsWith("/api/media/avatars/") && (
-                            <a href={a.avatarUrl.replace("avatar.webp", "original.jpg")} target="_blank" rel="noreferrer" className="text-emerald-700 font-bold underline">View print photo</a>
-                          )}
+                          <div className="flex flex-wrap items-start gap-x-3 gap-y-0.5">
+                            {a.avatarUrl?.startsWith("/api/media/avatars/") && (
+                              <a href={a.avatarUrl.replace("avatar.webp", "original.jpg")} target="_blank" rel="noreferrer" className="text-emerald-700 font-bold underline">View print photo</a>
+                            )}
+                            <ChangeMemberPhoto
+                              userId={a.userId}
+                              name={a.name}
+                              onChanged={(avatarUrl) => setAttendees((list) => list.map((x) => (x.userId === a.userId ? { ...x, avatarUrl } : x)))}
+                            />
+                          </div>
                           {a.notes && a.notes.includes("[Volunteer:") && (
                             <div className="mt-1">
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300/80">
