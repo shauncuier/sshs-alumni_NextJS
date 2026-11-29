@@ -51,7 +51,9 @@ export async function GET(req: Request) {
     const batch = searchParams.get("batch");
     const profession = searchParams.get("profession")?.slice(0, 100);
     const location = searchParams.get("location")?.slice(0, 100);
-    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "100", 10), 1), 200);
+    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "100", 10) || 100, 1), 200);
+    // The page asks for the next page with offset ("Show more"); total counts every match.
+    const offset = Math.min(Math.max(parseInt(searchParams.get("offset") || "0", 10) || 0, 0), 100_000);
 
     const filters: Prisma.AlumniProfileWhereInput[] = [
       { verificationStatus: "VERIFIED" },
@@ -78,14 +80,19 @@ export async function GET(req: Request) {
     }
 
     let profiles;
+    let total: number;
     try {
-      profiles = await prisma.alumniProfile.findMany({
-        where: { AND: filters },
-        select: DIRECTORY_FIELDS,
-        // Seniors first: oldest SSC batch, then by name within a batch.
-        orderBy: [{ sscBatch: "asc" }, { fullName: "asc" }],
-        take: limit,
-      });
+      [profiles, total] = await Promise.all([
+        prisma.alumniProfile.findMany({
+          where: { AND: filters },
+          select: DIRECTORY_FIELDS,
+          // Seniors first: oldest SSC batch, then by name within a batch (id keeps pages stable).
+          orderBy: [{ sscBatch: "asc" }, { fullName: "asc" }, { id: "asc" }],
+          skip: offset,
+          take: limit,
+        }),
+        prisma.alumniProfile.count({ where: { AND: filters } }),
+      ]);
     } catch (dbErr) {
       console.error("Alumni directory query failed:", dbErr);
       return NextResponse.json({ error: "The alumni directory is unavailable right now." }, { status: 503 });
@@ -102,7 +109,7 @@ export async function GET(req: Request) {
       user: { email: isEmailPublic ? user.email : null, role: user.role },
     }));
 
-    return NextResponse.json({ alumni, total: alumni.length, source: "database" });
+    return NextResponse.json({ alumni, total, offset, hasMore: offset + alumni.length < total, source: "database" });
   } catch (error) {
     if (error instanceof AppError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });

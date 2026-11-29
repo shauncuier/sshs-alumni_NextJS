@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, Suspense } from "react";
+import React, { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -84,6 +84,42 @@ function DirectoryContent() {
   const [allAlumni, setAllAlumni] = useState<AlumniMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The API sends one page (100) at a time; total counts every matching member.
+  const [total, setTotal] = useState<number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+
+  const filterParams = useCallback(() => {
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (selectedBatch !== "all") params.set("batch", selectedBatch);
+    if (selectedProfession !== "all") params.set("profession", selectedProfession);
+    if (selectedLocation !== "all") params.set("location", selectedLocation);
+    if (verifiedOnly) params.set("verified", "true");
+    return params;
+  }, [searchQuery, selectedBatch, selectedProfession, selectedLocation, verifiedOnly]);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const params = filterParams();
+      params.set("offset", String(alumniList.length));
+      const res = await fetch(`/api/alumni?${params.toString()}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.alumni)) throw new Error(data?.error || "Could not load more members.");
+      const more = (data.alumni as DirectoryRow[]).map(toMember);
+      setAlumniList((list) => {
+        const seen = new Set(list.map((m) => m.id));
+        return [...list, ...more.filter((m) => !seen.has(m.id))];
+      });
+      if (typeof data.total === "number") setTotal(data.total);
+    } catch (err) {
+      setMoreError((err as Error).message);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Filter options come from the unfiltered directory, so they match real members.
   const uniqueCities = useMemo(() => {
@@ -97,12 +133,8 @@ function DirectoryContent() {
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const params = new URLSearchParams();
-        if (searchQuery.trim()) params.set("q", searchQuery.trim());
-        if (selectedBatch !== "all") params.set("batch", selectedBatch);
-        if (selectedProfession !== "all") params.set("profession", selectedProfession);
-        if (selectedLocation !== "all") params.set("location", selectedLocation);
-        if (verifiedOnly) params.set("verified", "true");
+        const params = filterParams();
+        setMoreError(null);
 
         const res = await fetch(`/api/alumni?${params.toString()}`, {
           signal: controller.signal,
@@ -113,12 +145,14 @@ function DirectoryContent() {
         }
         const members = (data.alumni as DirectoryRow[]).map(toMember);
         setAlumniList(members);
+        setTotal(typeof data.total === "number" ? data.total : members.length);
         setLoadError(null);
         if (params.toString() === "") setAllAlumni(members);
       } catch (err: unknown) {
         if ((err as Error)?.name !== "AbortError") {
           setLoadError((err as Error).message || "Could not load the alumni directory.");
           setAlumniList([]);
+          setTotal(null);
         }
       } finally {
         setLoading(false);
@@ -129,7 +163,7 @@ function DirectoryContent() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery, selectedBatch, selectedProfession, selectedLocation, verifiedOnly]);
+  }, [filterParams]);
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -280,7 +314,13 @@ function DirectoryContent() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
           <div className="flex items-center justify-between mb-6 text-xs text-slate-500 font-medium">
             <span className="flex items-center gap-2">
-              Showing <strong className="text-slate-800 font-bold">{filteredAlumni.length}</strong> alumni profiles
+              Showing <strong className="text-slate-800 font-bold">{filteredAlumni.length}</strong>
+              {total !== null && total > filteredAlumni.length && (
+                <>
+                  {" "}of <strong className="text-slate-800 font-bold">{total}</strong>
+                </>
+              )}{" "}
+              alumni profiles
               {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />}
             </span>
             <span>Seniors first (by SSC batch)</span>
@@ -321,6 +361,25 @@ function DirectoryContent() {
               {filteredAlumni.map((alumnus) => (
                 <AlumniCard key={alumnus.id} alumni={alumnus} viewMode="list" />
               ))}
+            </div>
+          )}
+
+          {!loadError && total !== null && filteredAlumni.length > 0 && filteredAlumni.length < total && (
+            <div className="mt-8 flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+                className="px-6 py-3 min-h-[44px] rounded-xl bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold flex items-center gap-2 cursor-pointer"
+              >
+                {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />}
+                Show more members ({total - filteredAlumni.length} more)
+              </button>
+              {moreError && (
+                <p role="alert" className="text-xs font-bold text-rose-700">
+                  {moreError}
+                </p>
+              )}
             </div>
           )}
         </section>

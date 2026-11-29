@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Fixed
+- **The alumni directory showed only the first 100 members.** It now says how many members
+  match ("Showing 100 of 116") and a **Show more members** button loads the rest, 100 at a time.
+
 ## [1.11.1] - 2026-11-28
 
 ### Fixed
