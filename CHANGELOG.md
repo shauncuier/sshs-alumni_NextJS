@@ -8,6 +8,11 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Changed
+- **Food tokens print one row per person:** breakfast, lunch and dinner side by side, so each row
+  is cut as one strip and handed to that person; the kit tokens come after on their own sheets.
+  A 2.5 mm gap between tokens leaves room for the scissors (plain A4, 7 rows of 3).
+
 ## [1.14.0] - 2026-11-30
 
 ### Changed

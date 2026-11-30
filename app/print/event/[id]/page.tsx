@@ -10,7 +10,7 @@ import { logActivity } from "@/lib/activity-log";
 import { slipsForEvent } from "@/lib/events/slips";
 import { registrationListForPrint, type RegistrationListRow } from "@/lib/events/registration-list";
 import { formatTaka } from "@/lib/events/pricing";
-import { MAX_TOKENS_PER_PRINT, tokensForPrint, type PrintableToken } from "@/lib/events/tokens";
+import { MAX_TOKENS_PER_PRINT, MEAL_ROWS_PER_SHEET, tokenSheetLayout, tokensForPrint, type PrintableToken } from "@/lib/events/tokens";
 import { can } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session-user";
@@ -25,6 +25,13 @@ type Props = {
 };
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+/**
+ * A4 sheet of 3 × 7 tokens of 63.5 × 38.1 mm with a 2.5 mm gap between them, room for the
+ * scissors (committee request, 2026-11-30): 195.5 × 281.7 mm inside 7 mm page margins.
+ */
+const TOKEN_GAP = "2.5mm";
+const TOKEN_SHEET = { width: "195.5mm", display: "grid", gridTemplateColumns: "repeat(3, 63.5mm)", gridAutoRows: "38.1mm", gap: TOKEN_GAP } as const;
 
 function chunk<T>(list: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -78,6 +85,7 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
   }
   const list: RegistrationListRow[] = what === "list" ? await registrationListForPrint(id, { batch, source }) : [];
   const forms: FilledForm[] = what === "forms" ? await registrationFormsForEvent(id, { registrationId, batch, source, paperSource: OFFLINE_SOURCE }) : [];
+  const tokenLayout = tokenSheetLayout(tokens);
   const count = what === "slips" ? slips.length : what === "list" ? list.length : what === "forms" ? forms.length : tokens.length;
   const noun = { slips: "payment slip", tokens: "food/kit token", list: "registration list row", forms: "registration form" }[what];
   if (count > 0) {
@@ -103,7 +111,7 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
   return (
     <div className="min-h-screen bg-slate-100 print:bg-white">
       <style>{`
-        @page { size: ${what === "forms" ? "legal portrait" : `A4 ${what === "list" ? "landscape" : "portrait"}`}; margin: ${what === "tokens" ? "15.1mm 9.75mm" : what === "forms" ? "9mm 11mm" : "8mm 10mm"}; }
+        @page { size: ${what === "forms" ? "legal portrait" : `A4 ${what === "list" ? "landscape" : "portrait"}`}; margin: ${what === "tokens" ? "7mm" : what === "forms" ? "9mm 11mm" : "8mm 10mm"}; }
         ${what === "forms" ? FILLED_FORM_CSS : ""}
         .reg-list thead { display: table-header-group; }
         .reg-list tr { break-inside: avoid; }
@@ -162,7 +170,7 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
         </div>
         <p className="max-w-5xl mx-auto mt-1 text-[11px] text-slate-500">
           Print on A4 at 100% (actual size) with background graphics on.{" "}
-          {what === "forms" ? "Legal paper (8.5 × 14 in), one form per page, laid out like the paper registration form. To download, choose “Save as PDF” as the printer." : what === "list" ? "A4 landscape; the column headings repeat on every page. Tick and sign each row when you check it." : what === "tokens" ? `Cut along the dashed lines. Each token works once at its food counter. Up to ${MAX_TOKENS_PER_PRINT} tokens per print: pick a batch for big events.` : "Two slips per page; cut along the middle."}
+          {what === "forms" ? "Legal paper (8.5 × 14 in), one form per page, laid out like the paper registration form. To download, choose “Save as PDF” as the printer." : what === "list" ? "A4 landscape; the column headings repeat on every page. Tick and sign each row when you check it." : what === "tokens" ? `One row per person: breakfast, lunch and dinner side by side, so cut each row as a strip and hand it to that person. Kit tokens follow on their own sheets. Each token works once at its counter. Up to ${MAX_TOKENS_PER_PRINT} tokens per print: pick a batch for big events.` : "Two slips per page; cut along the middle."}
         </p>
       </div>
 
@@ -180,9 +188,19 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
           ))}
         {what === "forms" && forms.map((f) => <FilledRegistrationForm key={f.registrationId} form={f} />)}
         {what === "list" && count > 0 && <RegistrationList rows={list} title={event.title} offline={offline} batch={batch} />}
+        {/* One row per person (breakfast, lunch, dinner: cut the strip and hand it over),
+            then the kit tokens on their own sheets (lib/events/tokens.ts tokenSheetLayout). */}
         {what === "tokens" &&
-          chunk(tokens, 21).map((page, i) => (
-            <div key={i} className="sheet bg-white shadow-md" style={{ width: "190.5mm", display: "grid", gridTemplateColumns: "repeat(3, 63.5mm)", gridAutoRows: "38.1mm" }}>
+          chunk(tokenLayout.mealRows, MEAL_ROWS_PER_SHEET).map((rows, i) => (
+            <div key={`meals-${i}`} className="sheet bg-white shadow-md" style={TOKEN_SHEET}>
+              {rows.flatMap((row, r) =>
+                row.map((t, c) => (t ? <EventTokenTile key={t.id} token={t} /> : <div key={`empty-${i}-${r}-${c}`} aria-hidden="true" />))
+              )}
+            </div>
+          ))}
+        {what === "tokens" &&
+          chunk(tokenLayout.kits, 21).map((page, i) => (
+            <div key={`kits-${i}`} className="sheet bg-white shadow-md" style={TOKEN_SHEET}>
               {page.map((t) => (
                 <EventTokenTile key={t.id} token={t} />
               ))}

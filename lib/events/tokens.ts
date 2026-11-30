@@ -60,6 +60,37 @@ export function slipNumber(registrationId: string): string {
   return `SSG-${registrationId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
+/** The food kinds, in the order they sit on a person's row. */
+const MEAL_KINDS = TOKEN_KINDS.filter((k) => k.perPerson).map((k) => k.key as TokenKind);
+
+/**
+ * Lays printed tokens out for handing over (2026-11-30, committee request): one row per
+ * person with their meals side by side (breakfast, lunch, dinner: one strip to cut and
+ * give), and the kit tokens apart, after the meals. A meal a person has no token for
+ * leaves its place empty, so every row lines up with the sheet's columns.
+ */
+export function tokenSheetLayout(tokens: PrintableToken[]): { mealRows: (PrintableToken | null)[][]; kits: PrintableToken[] } {
+  const rows = new Map<string, (PrintableToken | null)[]>();
+  const kits: PrintableToken[] = [];
+  for (const t of tokens) {
+    const column = MEAL_KINDS.indexOf(t.kind);
+    if (column < 0) {
+      kits.push(t);
+      continue;
+    }
+    const key = `${t.slipNo}#${t.person}`;
+    const row = rows.get(key) ?? MEAL_KINDS.map(() => null);
+    row[column] = t;
+    rows.set(key, row);
+  }
+  // tokensForPrint lists each registration's tokens together (by batch then name), each
+  // kind's people 1, 2, 3 in turn; a Map keeps that order, so people come out in it too.
+  return { mealRows: [...rows.values()], kits };
+}
+
+/** Meal rows per A4 sheet (7 rows of 3). */
+export const MEAL_ROWS_PER_SHEET = 7;
+
 /**
  * Tokens to print for an event's confirmed registrations (or one of them), by batch then
  * name, each registration's tokens together. Throws when there would be too many.

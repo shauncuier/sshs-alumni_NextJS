@@ -1,5 +1,6 @@
 /* One printed food or kit token (lib/events/tokens.ts): 63.5 × 38.1 mm, a standard
-   21-per-A4 label size, so sheets can go on plain paper (cut) or label stock. */
+   21-per-A4 label size. Printed on plain paper with a gap between tokens for cutting
+   (app/print/event/[id]/page.tsx). */
 import { tokenKind, type PrintableToken } from "@/lib/events/tokens";
 
 export default function EventTokenTile({ token }: { token: PrintableToken }) {
