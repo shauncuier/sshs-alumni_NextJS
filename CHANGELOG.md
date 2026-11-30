@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-11-30
+
 ### Changed
 - **The join and registration form no longer fails on weak mobile data:**
   - The photo, the proof and the payment screenshot upload in the background as soon as they
@@ -305,7 +307,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.13.1...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.11.2...v1.12.0
