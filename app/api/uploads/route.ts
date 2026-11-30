@@ -11,7 +11,9 @@ import { consumeRateLimit, readJsonBody, requireRateLimit, requireSameOrigin } f
 export async function POST(req: Request) {
   try {
     requireSameOrigin(req);
-    requireRateLimit(req, "upload-start", { limit: 60, windowMs: 60 * 60_000 });
+    // Per internet address, high (many members share a mobile operator's address); the
+    // per-pass limit below is what stops one sender.
+    requireRateLimit(req, "upload-start", { limit: 600, windowMs: 60 * 60_000 });
     const subject = readUploadPass(req.headers.get("x-upload-pass"));
     // Per pass as well: a member replacing a file a few times is fine, a script is not.
     if (!consumeRateLimit(`upload-start-subject:${subject}`, { limit: 20, windowMs: 60 * 60_000 })) {

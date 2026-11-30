@@ -149,7 +149,7 @@ export async function decideRegistration(args: {
 
     let merchantTrxId: string | undefined;
     if (args.action === "APPROVE" && isBanglaQr(reg.paymentMethod)) {
-      merchantTrxId = await readMerchantTrxId(args.merchantTrxId);
+      merchantTrxId = await readMerchantTrxId(args.merchantTrxId, tx);
       if (merchantTrxId) await assertMerchantTrxIdFree(tx, merchantTrxId, { registrationId: reg.id });
     }
 

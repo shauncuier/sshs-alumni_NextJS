@@ -105,8 +105,24 @@ async function receivedBytes(dir: string): Promise<number> {
   }
 }
 
-/** Bytes waiting in the holding folder (declared sizes, so half-sent files count in full). */
-async function stagedTotal(): Promise<number> {
+/**
+ * Bytes waiting in the holding folder (declared sizes, so half-sent files count in full).
+ * Counted from disk at most every TOTAL_REFRESH_MS and added to in between: counting on
+ * every start read every waiting upload each time, and 100 phones uploading at once
+ * (scratch load test, 2026-11-30) slowed to 45 s a request. The cap is a guard against
+ * floods, so a total up to 30 s old (and per server process) is close enough.
+ */
+const TOTAL_REFRESH_MS = 30_000;
+let stagedCount: { bytes: number; at: number } | null = null;
+
+async function stagedTotal(now: number): Promise<number> {
+  if (!stagedCount || now - stagedCount.at > TOTAL_REFRESH_MS || now < stagedCount.at) {
+    stagedCount = { bytes: await countStaged(), at: now };
+  }
+  return stagedCount.bytes;
+}
+
+async function countStaged(): Promise<number> {
   const ids = await fs.readdir(stagingRoot()).catch(() => [] as string[]);
   let total = 0;
   for (const id of ids) {
@@ -130,9 +146,10 @@ export async function startStagedUpload(
   if (size > max) {
     throw new AppError("UPLOAD_TOO_LARGE", 400, `This file is too large. It must be ${Math.round(max / (1024 * 1024))} MB or smaller.`);
   }
-  if ((await stagedTotal()) + size > STAGING_CAP_BYTES) {
+  if ((await stagedTotal(Date.now())) + size > STAGING_CAP_BYTES) {
     throw new AppError("UPLOADS_BUSY", 503, "Too many files are being uploaded right now. Please try again in a few minutes.");
   }
+  if (stagedCount) stagedCount.bytes += size;
   const id = crypto.randomBytes(16).toString("hex");
   const dir = path.join(stagingRoot(), id);
   await fs.mkdir(dir, { recursive: true });

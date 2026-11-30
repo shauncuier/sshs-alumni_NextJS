@@ -204,6 +204,10 @@ export async function registerForEvent(args: {
   const typedNotes = (args.rsvp.notes ?? "").replace(/\[Payment Screenshot:[^\]]*\]/g, "").trim();
   const notes = [typedNotes, screenshotUrl ? `[Payment Screenshot: ${screenshotUrl}]` : ""].filter(Boolean).join("\n") || null;
 
+  // Read before the transaction: through the shared client it needs a second connection,
+  // and with every pooled connection held by a registration waiting on the event lock
+  // below, none is free. Under a rush that stalled every join until the pool timed out.
+  const methods = availableMethods(await getPaymentSettings());
   const result = await prisma
     .$transaction(async (tx) => {
       // Lock the event row first, so registrations for one event run one at a time
@@ -241,7 +245,6 @@ export async function registerForEvent(args: {
       });
       const reservedHeads = reserved._sum.headCount ?? 0;
       const rules = eventFeeRules(event);
-      const methods = availableMethods(await getPaymentSettings());
       const closed = registrationClosedReason({ ...event, ...rules, globalPaymentReady: methods.length > 0 }, reservedHeads, now);
       if (closed) throw new AppError("REGISTRATION_CLOSED", 409, CLOSED_MESSAGES[closed]);
 
@@ -350,7 +353,11 @@ export async function registerForEvent(args: {
         include: { event: true },
       });
       return { registration, createdAccount };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15_000 })
+      // A rush (deadline night): every registration for the event waits for the row lock
+      // above, and the pool holds 5 connections (lib/prisma.ts). Prisma's default maxWait
+      // of 2 s then failed 25 of 30 joins sent at once (tests/events/join-load.test.ts);
+      // each takes milliseconds, so they queue instead.
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 30_000, timeout: 30_000 })
     .catch((err: unknown) => {
       // A concurrent insert can still hit the unique constraints; report it clearly.
       if (isPhoneClash(err)) throw new AppError("PHONE_TAKEN", 409, PHONE_TAKEN_MESSAGE);

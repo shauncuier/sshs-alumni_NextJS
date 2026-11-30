@@ -152,7 +152,7 @@ export async function decideDonation(args: {
     if (current.paymentGateway !== "MANUAL") throw new AppError("NOT_MANUAL", 409, "Only manual donations are verified here.");
     let merchantTrxId: string | undefined;
     if (args.decision === "VERIFY" && isBanglaQr(current.paymentMethod)) {
-      merchantTrxId = await readMerchantTrxId(args.merchantTrxId);
+      merchantTrxId = await readMerchantTrxId(args.merchantTrxId, tx);
       if (merchantTrxId) await assertMerchantTrxIdFree(tx, merchantTrxId, { donationId: current.id });
     }
     const changed = await tx.donation.updateMany({

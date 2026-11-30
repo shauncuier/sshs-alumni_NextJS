@@ -22,6 +22,18 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
     A PDF proof over 2 MB gets a note that a photo of it uploads faster.
   - The answers typed so far stay on the member's own phone until the form is sent, so a closed
     page loses nothing (never the password, a code or a file).
+- **Many members joining at the same moment (deadline night):**
+  - Registrations now wait their turn instead of failing: before, 25 of 30 joins sent at once
+    failed with a database error. Each registration also read a setting through a second
+    database connection while holding its first, so in a rush they could block each other;
+    the setting is now read first. The same was fixed where admins confirm payments, donations
+    and memberships.
+  - Higher per-network limits on joining and uploads, since a mobile operator puts many members
+    behind one internet address (joins 120 an hour, upload passes 200, uploads 600, pieces 6000
+    per 15 minutes); each upload pass still has its own limit. "Too many attempts" is now shown
+    as it is, not as a dropped connection.
+  - Tested: 30 joins at once all saved; one form sent three times at once saved once; 100 phones
+    uploading 161 MB together all finished (local server, 24 s).
 - **Security of the new uploads:** uploading needs a short-lived upload pass, given only to a
   signed-in member, after the phone or email code, or (while Admin has switched codes off) to
   anyone. Each file belongs to its pass and must match the verified phone, email or account of the

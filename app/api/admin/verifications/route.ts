@@ -165,7 +165,7 @@ export async function PATCH(req: Request) {
               // Admin → Settings → Payments); one SMS confirms one payment.
               let merchantTrxId: string | undefined;
               if (isBanglaQr(pendingReg.paymentMethod)) {
-                merchantTrxId = await readMerchantTrxId(body.merchantTrxId);
+                merchantTrxId = await readMerchantTrxId(body.merchantTrxId, tx);
                 if (merchantTrxId) await assertMerchantTrxIdFree(tx, merchantTrxId, { registrationId: pendingReg.id });
               }
               await tx.eventRegistration.update({

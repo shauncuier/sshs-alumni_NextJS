@@ -23,8 +23,9 @@ export async function GET(req: Request, { params }: Params) {
 export async function POST(req: Request, { params }: Params) {
   try {
     requireSameOrigin(req);
-    // A 10 MB file is 40 pieces; resends after drops come on top.
-    requireRateLimit(req, "upload-piece", { limit: 1500, windowMs: 15 * 60_000 });
+    // A 10 MB file is 40 pieces; resends after drops come on top, and many members can
+    // share one mobile operator's address.
+    requireRateLimit(req, "upload-piece", { limit: 6000, windowMs: 15 * 60_000 });
     const subject = readUploadPass(req.headers.get("x-upload-pass"));
     const offset = Number(new URL(req.url).searchParams.get("offset"));
     const bytes = await readLimitedBytes(req, PIECE_BYTES);

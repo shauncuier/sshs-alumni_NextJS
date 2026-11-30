@@ -584,6 +584,8 @@ export default function RegistrationForm({
         { method: "POST", headers: { "Content-Type": "application/json" }, body: payload },
         {
           maxAttempts: 8,
+          // "Too many attempts from your network" is shown as it is, not as a dropped connection.
+          retryBusy: false,
           onRetry: (n) => setSendNote(`The connection dropped. Trying again by itself (${n})… keep this page open.`),
           isRetryAnswer: (a) => a.status === 409 && a.body.code === "SUBMISSION_IN_PROGRESS",
         }

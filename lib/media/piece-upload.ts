@@ -64,7 +64,7 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
  * One request. Resolves with our server's JSON answer; throws "retry" for a drop,
  * a proxy page (not JSON), a 5xx or a 429; throws UploadRefused for our own refusal.
  */
-async function once(fetcher: Fetcher, url: string, init: RequestInit): Promise<Answer> {
+async function once(fetcher: Fetcher, url: string, init: RequestInit, retryBusy = true): Promise<Answer> {
   let res: Response;
   try {
     res = await fetcher(url, init);
@@ -76,7 +76,7 @@ async function once(fetcher: Fetcher, url: string, init: RequestInit): Promise<A
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   // Cloudflare's and Hostinger's error pages are HTML: not an answer from the app.
   if (!body || typeof body !== "object") throw RETRY;
-  if (res.status >= 500 || res.status === 429 || res.status === 408) throw RETRY;
+  if (res.status >= 500 || res.status === 408 || (retryBusy && res.status === 429)) throw RETRY;
   return { status: res.status, body };
 }
 const RETRY = Symbol("retry");
@@ -95,11 +95,20 @@ export async function untilAnswered(
     maxAttempts = Infinity,
     onRetry,
     isRetryAnswer,
-  }: { fetcher?: Fetcher; signal?: AbortSignal; maxAttempts?: number; onRetry?: (attempt: number) => void; isRetryAnswer?: (a: Answer) => boolean } = {}
+    retryBusy = true,
+  }: {
+    fetcher?: Fetcher;
+    signal?: AbortSignal;
+    maxAttempts?: number;
+    onRetry?: (attempt: number) => void;
+    isRetryAnswer?: (a: Answer) => boolean;
+    /** Wait out a 429 (true) or show the server's "too many attempts" message (false). */
+    retryBusy?: boolean;
+  } = {}
 ): Promise<Answer> {
   for (let attempt = 0; ; attempt++) {
     try {
-      const answer = await once(fetcher, url, { ...init, signal });
+      const answer = await once(fetcher, url, { ...init, signal }, retryBusy);
       if (!isRetryAnswer?.(answer)) return answer;
     } catch (err) {
       if (err !== RETRY) throw err;

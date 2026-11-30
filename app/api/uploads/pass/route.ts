@@ -13,7 +13,9 @@ import { getSessionUser } from "@/lib/session-user";
 export async function POST(req: Request) {
   try {
     requireSameOrigin(req);
-    requireRateLimit(req, "upload-pass", { limit: 30, windowMs: 60 * 60_000 });
+    // Per internet address, high: mobile operators put many members behind one address,
+    // and a pass needs a verified phone or email anyway.
+    requireRateLimit(req, "upload-pass", { limit: 200, windowMs: 60 * 60_000 });
     const body = (await readJsonBody(req)) as { verification?: { via?: unknown; token?: unknown } | null };
     const me = await getSessionUser();
     const subject = await resolveUploadSubject({ userId: me?.id ?? null, verification: body.verification });
