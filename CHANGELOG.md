@@ -8,10 +8,15 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-11-30
+
 ### Changed
 - **Food tokens print one row per person:** breakfast, lunch and dinner side by side, so each row
   is cut as one strip and handed to that person; the kit tokens come after on their own sheets.
   A 2.5 mm gap between tokens leaves room for the scissors (plain A4, 7 rows of 3).
+
+### Fixed
+- A warning in development about attributes that browser extensions add to the page.
 
 ## [1.14.0] - 2026-11-30
 
@@ -312,7 +317,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.1...HEAD
+[1.14.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.12.0...v1.13.0
