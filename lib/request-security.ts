@@ -104,9 +104,14 @@ const tooLarge = () => new AppError("BODY_TOO_LARGE", 413, "The request is too l
 
 /** The request body as text, refusing (413) once it passes maxBytes without holding more. */
 async function readLimitedText(req: Request, maxBytes: number): Promise<string> {
+  return (await readLimitedBytes(req, maxBytes)).toString("utf8");
+}
+
+/** The raw request body, refusing (413 BODY_TOO_LARGE) once it passes maxBytes without holding more. */
+export async function readLimitedBytes(req: Request, maxBytes: number): Promise<Buffer> {
   const declared = Number(req.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) throw tooLarge();
-  if (!req.body) return "";
+  if (!req.body) return Buffer.alloc(0);
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let seen = 0;
@@ -120,7 +125,7 @@ async function readLimitedText(req: Request, maxBytes: number): Promise<string> 
     }
     chunks.push(value);
   }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
 }
 
 // Every JSON route expects an object body. A malformed or non-object body is the

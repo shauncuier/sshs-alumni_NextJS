@@ -10,6 +10,15 @@
  */
 
 export const UPLOAD_MAX_SIDE = 2400;
+/**
+ * What the join form sends since 2026-11-30, to keep uploads near 1 MB in all on weak
+ * mobile data: a profile photo 1200 px on its long side (cards and print need far less),
+ * a proof or payment screenshot 1600 px (still easy to read).
+ */
+export const PHOTO_UPLOAD_SIDE = 1200;
+export const DOCUMENT_UPLOAD_SIDE = 1600;
+/** A PDF over this gets a note that a photo of it uploads much faster. */
+export const LARGE_PDF_BYTES = 2 * 1024 * 1024;
 
 /** Shown instead of the browser's "Failed to fetch" when the connection drops. */
 export const CONNECTION_LOST_MESSAGE =

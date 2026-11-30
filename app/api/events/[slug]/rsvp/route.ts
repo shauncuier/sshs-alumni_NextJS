@@ -7,12 +7,25 @@ import type { AccountInput, RsvpInput } from "@/lib/events/types";
 import { AVATAR_LIMITS } from "@/lib/media/avatars";
 import { PROOF_LIMITS } from "@/lib/media/proofs";
 import { RECEIPT_MAX_BYTES } from "@/lib/media/receipts";
+import { readStagedUpload, readUploadPass, removeStagedUploads, type UploadKind } from "@/lib/media/staged-uploads";
+import { subjectMatchesForm } from "@/lib/media/upload-subject";
+import { claimSubmission, finishSubmission, isFormId, releaseSubmission } from "@/lib/submit-once";
 import { getSessionUser } from "@/lib/session-user";
 import { clientAddress, readJsonBody, requireRateLimit, requireSameOrigin } from "@/lib/request-security";
 import { requireTurnstile } from "@/lib/turnstile";
 
 type Params = { params: Promise<{ slug: string }> };
-type Payload = { account?: AccountInput; rsvp?: RsvpInput; proof?: { type?: unknown; note?: unknown } | null; turnstileToken?: unknown };
+type Payload = {
+  account?: AccountInput;
+  rsvp?: RsvpInput;
+  proof?: { type?: unknown; note?: unknown } | null;
+  turnstileToken?: unknown;
+  /** Random per form in the browser: sending it again gives the first answer back (lib/submit-once.ts). */
+  formId?: unknown;
+  /** Files sent ahead in pieces (lib/media/staged-uploads.ts), with the pass they were sent under. */
+  uploadPass?: unknown;
+  uploads?: { photo?: unknown; proof?: unknown; receipt?: unknown } | null;
+};
 
 // The photo may be 5 MB, the proof document and the payment screenshot 10 MB each;
 // the rest of the multipart body (JSON details, boundaries) is small.
@@ -69,8 +82,27 @@ export async function GET(_req: Request, { params }: Params) {
   }
 }
 
+/**
+ * The files a JSON form names (sent ahead in pieces), checked against who sends the
+ * form. A signed-in member only sends a payment screenshot this way.
+ */
+async function readNamedUploads(body: Payload, subject: string | null, userId: string | null) {
+  const uploads = body.uploads && typeof body.uploads === "object" ? body.uploads : {};
+  const named = (userId ? (["receipt"] as const) : (["photo", "proof", "receipt"] as const)).filter((k) => uploads[k] != null);
+  if (named.length === 0) return { ids: [] as string[], files: {} as Partial<Record<UploadKind, Buffer>> };
+  if (!subject) throw readUploadPassError();
+  if (!(await subjectMatchesForm(subject, { userId, account: body.account }))) {
+    throw new AppError("UPLOAD_PASS_MISMATCH", 400, "Your files were uploaded for another phone number or account. Please choose them again.");
+  }
+  const files: Partial<Record<UploadKind, Buffer>> = {};
+  for (const kind of named) files[kind] = await readStagedUpload({ id: uploads[kind], subject, kind });
+  return { ids: named.map((k) => String(uploads[k])), files };
+}
+const readUploadPassError = () => new AppError("UPLOAD_PASS_INVALID", 401, "Your upload session ran out. Please choose the file again.");
+
 export async function POST(req: Request, { params }: Params) {
   const me = await getSessionUser();
+  let claim: string | null = null;
   try {
     requireSameOrigin(req);
     // Per internet address. Mobile operators put many people behind one address, so
@@ -80,7 +112,9 @@ export async function POST(req: Request, { params }: Params) {
     let photo: Buffer | undefined;
     let proofFile: Buffer | undefined;
     let paymentScreenshot: Buffer | undefined;
+    let stagedIds: string[] = [];
     if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+      // The way the form sent files until 2026-11-30, kept for pages opened before then.
       // Joining: JSON details in `payload`, the profile photo in `photo` and the
       // proof-of-study document in `proof`.
       const form = await readLimitedForm(req);
@@ -104,6 +138,19 @@ export async function POST(req: Request, { params }: Params) {
       }
     } else {
       body = (await readJsonBody(req)) as Payload;
+      const subject = body.uploadPass != null ? readUploadPass(body.uploadPass) : null;
+      // Sent again after a lost answer: give the first answer back instead of registering twice.
+      const scope = me ? `user:${me.id}` : subject;
+      if (scope && isFormId(body.formId)) {
+        const claimed = await claimSubmission(scope, body.formId);
+        if ("replay" in claimed) return NextResponse.json(claimed.replay.body, { status: claimed.replay.status });
+        claim = claimed.file;
+      }
+      const named = await readNamedUploads(body, subject, me?.id ?? null);
+      stagedIds = named.ids;
+      photo = named.files.photo;
+      proofFile = named.files.proof;
+      paymentScreenshot = named.files.receipt;
     }
     // Joining while signed out: robot check before any account or upload is saved.
     if (!me) await requireTurnstile(body.turnstileToken, "register", clientAddress(req));
@@ -140,9 +187,16 @@ export async function POST(req: Request, { params }: Params) {
       },
       req,
     });
+    // The files now live with the registration; their staged copies can go.
+    await removeStagedUploads(stagedIds);
+    if (claim) await finishSubmission(claim, 201, result);
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
-    await logFailure(err, { category: "EVENT", action: "event.register_refused", actor: me, req });
+    // Nothing was saved: the member may fix the form and send it again.
+    if (claim) await releaseSubmission(claim);
+    if (!(err instanceof AppError && err.code === "SUBMISSION_IN_PROGRESS")) {
+      await logFailure(err, { category: "EVENT", action: "event.register_refused", actor: me, req });
+    }
     return errorResponse(err, "POST /api/events/[slug]/rsvp");
   }
 }

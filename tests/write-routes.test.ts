@@ -46,6 +46,11 @@ describe("every write route", () => {
       "app/api/payments/sslcommerz/ipn/route.ts": "logged inside lib/payments/finalize.ts",
       "app/api/payments/sslcommerz/success/route.ts": "logged inside lib/payments/finalize.ts",
       "app/api/posts/[id]/like/route.ts": "likes are too frequent to log; the count is on the post",
+      // Files sent ahead of a form (lib/media/staged-uploads.ts): held 24 hours in a private
+      // folder, then gone unless a form uses them; that form (the registration) is logged.
+      "app/api/uploads/pass/route.ts": "issues a short upload pass; saves nothing (rate limited)",
+      "app/api/uploads/route.ts": "starts a held upload; the registration that uses it is logged (rate limited)",
+      "app/api/uploads/[id]/route.ts": "one piece of a held upload, dozens per file; the registration is logged (rate limited)",
     };
     const silent = writeRoutes.filter((f) => !NOT_LOGGED[f] && !/logActivity|logFailure/.test(fs.readFileSync(f, "utf8")));
     expect(silent).toEqual([]);

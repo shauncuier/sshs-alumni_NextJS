@@ -8,7 +8,9 @@ import { computeFee, discountOff, formatTaka, isChildGuestType, MAX_CHILD_GUEST_
 import type { PublicDiscount } from "@/lib/events/discounts";
 import { PAYMENT_METHODS, type MemberRegistration, type PublicEvent } from "@/lib/events/types";
 import { PROOF_ACCEPT, PROOF_MAX_BYTES, PROOF_TYPES } from "@/lib/members/proof-types";
-import { CONNECTION_LOST_MESSAGE, isNetworkError, shrinkImage } from "@/lib/media/shrink-image";
+import { DOCUMENT_UPLOAD_SIDE, LARGE_PDF_BYTES, PHOTO_UPLOAD_SIDE, shrinkImage } from "@/lib/media/shrink-image";
+import { untilAnswered } from "@/lib/media/piece-upload";
+import { type StagedUpload, uploadStatusText, useStagedUpload } from "./useStagedUpload";
 import { SUBCOMMITTEES } from "@/lib/volunteers-types";
 import ContactVerifyField, { type ContactVerification, useCodeRequired } from "./ContactVerifyField";
 import { FIRST_SSC_BATCH } from "@/lib/data";
@@ -63,6 +65,39 @@ function checkProof(file: File): string | null {
 function formatSize(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+// Files go ahead of the form, smaller and in pieces (lib/media/staged-uploads.ts).
+const preparePhoto = (file: File) => shrinkImage(file, { maxSide: PHOTO_UPLOAD_SIDE, minSide: PHOTO_MIN_SIDE });
+const prepareDocument = (file: File) => shrinkImage(file, { maxSide: DOCUMENT_UPLOAD_SIDE });
+
+/** A random id for this form, so sending it again never registers twice (lib/submit-once.ts). */
+function newFormId(): string {
+  // getRandomValues also works on plain http (testing over the LAN), randomUUID does not.
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** One line under a file input about its upload. */
+function UploadLine({ upload, passError }: { upload: StagedUpload & { retry: () => void }; passError: string | null }) {
+  if (upload.status === "error") {
+    return (
+      <p role="alert" className="text-[11px] font-bold text-rose-700 mt-1">
+        {upload.message}{" "}
+        <button type="button" onClick={upload.retry} className="underline cursor-pointer">Try again</button>
+      </p>
+    );
+  }
+  const text = upload.status === "waiting" && passError ? passError : uploadStatusText(upload);
+  if (!text) return null;
+  const tone = upload.status === "done" ? "text-emerald-700" : upload.status === "reconnecting" ? "text-amber-700" : "text-slate-600";
+  return (
+    <p role="status" aria-live="polite" className={`text-[11px] font-semibold mt-1 ${tone}`}>
+      {text}
+    </p>
+  );
+}
+
+const DRAFT_DAYS = 7;
+type Draft = Record<string, unknown> & { savedAt: number };
 
 /**
  * One form for joining (membership event, signed out: account + registration) and
@@ -153,6 +188,138 @@ export default function RegistrationForm({
   const [existingAccount, setExistingAccount] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [joined, setJoined] = useState(false);
+  // Pressed while files were still uploading: the form sends itself once they are done.
+  const [waitingForFiles, setWaitingForFiles] = useState(false);
+  // "Connection dropped — trying again" while the form is being sent.
+  const [sendNote, setSendNote] = useState<string | null>(null);
+  const formId = useRef<string | null>(null);
+  // Files already sent again once after the server lost them; never loop on it.
+  const resentFiles = useRef(false);
+
+  // The upload pass (lib/media/staged-uploads.ts): a signed-in member's, or after the
+  // phone or email code, or anyone's while the site asks for no code. Only fetched
+  // once a file is chosen.
+  const passSource = !(photo || proof || paymentReceipt)
+    ? null
+    : isAuthed
+      ? "session"
+      : needsAccount && contactVerification
+        ? `${contactVerification.via}:${contactVerification.token}`
+        : needsAccount && !codeRequired
+          ? "open"
+          : null;
+  const [uploadPass, setUploadPass] = useState<{ source: string; pass: string } | null>(null);
+  const [passError, setPassError] = useState<string | null>(null);
+  const pass = uploadPass && uploadPass.source === passSource ? uploadPass.pass : null;
+  useEffect(() => {
+    if (!passSource || uploadPass?.source === passSource) return;
+    const controller = new AbortController();
+    const verification = contactVerification && passSource.startsWith(`${contactVerification.via}:`) ? { via: contactVerification.via, token: contactVerification.token } : null;
+    setPassError(null); // eslint-disable-line react-hooks/set-state-in-effect
+    untilAnswered(
+      "/api/uploads/pass",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verification }) },
+      { signal: controller.signal }
+    )
+      .then((answer) => {
+        if (answer.status === 200 && typeof answer.body.pass === "string") setUploadPass({ source: passSource, pass: answer.body.pass });
+        else setPassError(typeof answer.body.error === "string" ? answer.body.error : "Your files could not be uploaded. Please reload the page.");
+      })
+      .catch(() => {});
+    return () => controller.abort();
+    // contactVerification is part of passSource.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passSource, uploadPass?.source]);
+
+  // Joining sends the photo and the proof; anyone paying sends the payment screenshot.
+  const photoUpload = useStagedUpload(needsAccount ? photo : null, "photo", pass, preparePhoto);
+  const proofUpload = useStagedUpload(needsAccount ? proof : null, "proof", pass, prepareDocument);
+  const receiptUpload = useStagedUpload(paymentReceipt, "receipt", pass, prepareDocument);
+  const neededUploads = [...(needsAccount ? [photoUpload, proofUpload] : []), ...(paymentReceipt ? [receiptUpload] : [])];
+  const filesUploading = neededUploads.some((u) => u.status !== "done" && u.status !== "error");
+  // How much of all files has gone, or null while a file's size is not known yet (being prepared).
+  const uploadedShare = (() => {
+    if (neededUploads.some((u) => !("total" in u))) return null;
+    const totals = neededUploads.map((u) => ("total" in u ? { sent: u.status === "done" ? u.total : u.sent, total: u.total } : { sent: 0, total: 0 }));
+    const all = totals.reduce((s, t) => s + t.total, 0);
+    return all > 0 ? Math.floor((totals.reduce((s, t) => s + t.sent, 0) / all) * 100) : null;
+  })();
+  const shareText = uploadedShare === null ? "" : ` ${uploadedShare}%`;
+
+  // Answers typed so far stay on this phone (DRAFT_DAYS), so a closed tab or a crash
+  // loses nothing. Never the password, a code or a file.
+  const draftKey = `registration-draft:${event.slug}:${(session?.user as { id?: string } | undefined)?.id ?? "new"}`;
+  const draftReady = useRef<string | null>(null);
+  useEffect(() => {
+    if (sessionStatus === "loading" || draftReady.current === draftKey) return;
+    try {
+      const raw = localStorage.getItem(draftKey);
+      const d = raw ? (JSON.parse(raw) as Draft) : null;
+      if (d && Date.now() - d.savedAt < DRAFT_DAYS * 24 * 60 * 60_000) {
+        const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+        if (d.account && typeof d.account === "object") {
+          const saved = d.account as Record<string, unknown>;
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setAccount((a) => {
+            const next = { ...a };
+            for (const k of Object.keys(a) as (keyof typeof a)[]) if (k !== "password" && typeof saved[k] === "string") next[k] = saved[k] as string;
+            return next;
+          });
+        }
+        if (str(d.packageName) && event.packages.some((p) => p.name === d.packageName)) setPackageName(d.packageName as string);
+        if (d.guestCounts && typeof d.guestCounts === "object") setGuestCounts(d.guestCounts as Record<string, number>);
+        if (d.guestPeople && typeof d.guestPeople === "object") setGuestPeople(d.guestPeople as Record<string, { name: string; age: string }[]>);
+        if (str(d.tshirtSize)) setTshirtSize(d.tshirtSize as string);
+        if (str(d.mealPreference) !== undefined) setMealPreference(d.mealPreference as string);
+        if (typeof d.isVolunteer === "boolean") setIsVolunteer(d.isVolunteer);
+        if (str(d.volunteerSubcommittee)) setVolunteerSubcommittee(d.volunteerSubcommittee as string);
+        if (str(d.volunteerNotes) !== undefined) setVolunteerNotes(d.volunteerNotes as string);
+        if (str(d.donation) !== undefined) setDonation(d.donation as string);
+        if (str(d.paymentMethodChoice)) setPaymentMethod(d.paymentMethodChoice as string);
+        if (str(d.transactionId) !== undefined) setTransactionId(d.transactionId as string);
+        if (str(d.payerLast4) !== undefined) setPayerLast4(d.payerLast4 as string);
+        if (str(d.payerPaidAt) !== undefined) setPayerPaidAt(d.payerPaidAt as string);
+        if (str(d.proofType) !== undefined) setProofType(d.proofType as string);
+      }
+    } catch {}
+    draftReady.current = draftKey;
+  }, [draftKey, sessionStatus, event.packages]);
+  useEffect(() => {
+    if (draftReady.current !== draftKey) return;
+    const { password: _password, ...accountWithoutPassword } = account; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const draft: Draft = {
+      savedAt: Date.now(),
+      account: accountWithoutPassword,
+      packageName, guestCounts, guestPeople, tshirtSize, mealPreference, isVolunteer, volunteerSubcommittee, volunteerNotes,
+      donation, paymentMethodChoice, transactionId, payerLast4, payerPaidAt, proofType,
+    };
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch {}
+  }, [draftKey, account, packageName, guestCounts, guestPeople, tshirtSize, mealPreference, isVolunteer, volunteerSubcommittee, volunteerNotes, donation, paymentMethodChoice, transactionId, payerLast4, payerPaidAt, proofType]);
+  const clearDraft = () => {
+    draftReady.current = null; // and stop saving it again
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {}
+  };
+
+  // Pressed while uploading: send once every file is up; stop on a failed one.
+  useEffect(() => {
+    if (!waitingForFiles) return;
+    const failed = neededUploads.find((u) => u.status === "error");
+    if (failed && failed.status === "error") {
+      setWaitingForFiles(false); // eslint-disable-line react-hooks/set-state-in-effect
+      setError(failed.message);
+      return;
+    }
+    if (neededUploads.every((u) => u.status === "done")) {
+      setWaitingForFiles(false);
+      formRef.current?.requestSubmit();
+    }
+    // neededUploads is rebuilt every render; its statuses are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingForFiles, photoUpload.status, proofUpload.status, receiptUpload.status]);
 
   useEffect(() => {
     let alive = true;
@@ -344,16 +511,42 @@ export default function RegistrationForm({
     e.preventDefault();
     setError(null);
     setExistingAccount(false);
-    setSubmitting(true);
     try {
       const volunteerNoteFormatted = isVolunteer
         ? `[Volunteer: ${SUBCOMMITTEES.find((s) => s.id === volunteerSubcommittee)?.name || volunteerSubcommittee}]${volunteerNotes.trim() ? ` ${volunteerNotes.trim()}` : ""}`
         : null;
+      if (paid && paymentMethod !== "Cash" && !paymentReceipt) throw new Error("Attach the screenshot of your payment receipt.");
+      if (paid && paymentMethod === "Bangla QR") {
+        if (!/^\d{4}$/.test(payerLast4)) throw new Error("Type the last 4 digits of the number or account you paid from.");
+      }
+      if (needsAccount) {
+        if (!photo) throw new Error("Please add a profile photo.");
+        const problem = proofProblem();
+        if (problem || !proof) throw new Error(problem ?? PROOF_MISSING);
+      }
+      // The files went ahead in pieces (lib/media/staged-uploads.ts). Still on their way:
+      // the form sends itself once they are up.
+      const failed = neededUploads.find((u) => u.status === "error");
+      if (failed && failed.status === "error") throw new Error(failed.message);
+      if (neededUploads.some((u) => u.status !== "done")) {
+        setWaitingForFiles(true);
+        return;
+      }
+      const uploadId = (u: StagedUpload) => (u.status === "done" ? u.id : null);
 
+      setSubmitting(true);
       const turnstileToken = needsAccount ? joinBot.token ?? undefined : undefined;
       if (needsAccount) joinBot.reset();
+      formId.current ??= newFormId();
       const payload = JSON.stringify({
+          formId: formId.current,
           turnstileToken,
+          uploadPass: neededUploads.length > 0 ? pass : undefined,
+          uploads: {
+            photo: needsAccount ? uploadId(photoUpload) : null,
+            proof: needsAccount ? uploadId(proofUpload) : null,
+            receipt: paymentReceipt ? uploadId(receiptUpload) : null,
+          },
           account: needsAccount
             ? {
                 ...account,
@@ -384,59 +577,38 @@ export default function RegistrationForm({
             payerPaidAt: paid && paymentMethod === "Bangla QR" && payerPaidAt ? new Date(payerPaidAt).toISOString() : null,
           },
         });
-      if (paid && paymentMethod !== "Cash" && !paymentReceipt) throw new Error("Attach the screenshot of your payment receipt.");
-      if (paid && paymentMethod === "Bangla QR") {
-        if (!/^\d{4}$/.test(payerLast4)) throw new Error("Type the last 4 digits of the number or account you paid from.");
-      }
-      // Joining sends the photo and the proof along, so it goes as multipart; signed-in members stay JSON unless sending a payment receipt.
-      // Images are scaled to the size the server keeps anyway (lib/media/shrink-image.ts),
-      // so a phone uploads 1–2 MB instead of 10–20 MB.
-      const send = async (init: RequestInit): Promise<Response> => {
-        try {
-          return await fetch(`/api/events/${event.slug}/rsvp`, { method: "POST", ...init });
-        } catch (err) {
-          // The browser's own "Failed to fetch": the form never reached the server.
-          if (isNetworkError(err)) throw new Error(CONNECTION_LOST_MESSAGE);
-          throw err;
+      // Only the details now, a few KB. A drop or a proxy error page is tried again by
+      // itself with the same form id, so a form that did arrive is never saved twice.
+      const answer = await untilAnswered(
+        `/api/events/${event.slug}/rsvp`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: payload },
+        {
+          maxAttempts: 8,
+          onRetry: (n) => setSendNote(`The connection dropped. Trying again by itself (${n})… keep this page open.`),
+          isRetryAnswer: (a) => a.status === 409 && a.body.code === "SUBMISSION_IN_PROGRESS",
         }
-      };
-      let res: Response;
-      if (needsAccount) {
-        if (!photo) throw new Error("Please add a profile photo.");
-        const problem = proofProblem();
-        if (problem || !proof) throw new Error(problem ?? PROOF_MISSING);
-        const [photoUpload, proofUpload, receiptUpload] = await Promise.all([
-          shrinkImage(photo, { minSide: PHOTO_MIN_SIDE }),
-          shrinkImage(proof),
-          paymentReceipt ? shrinkImage(paymentReceipt) : Promise.resolve(null),
-        ]);
-        const form = new FormData();
-        form.append("payload", payload);
-        form.append("photo", photoUpload);
-        form.append("proof", proofUpload);
-        if (receiptUpload) form.append("paymentReceipt", receiptUpload);
-        res = await send({ body: form });
-      } else if (paymentReceipt) {
-        const form = new FormData();
-        form.append("payload", payload);
-        form.append("paymentReceipt", await shrinkImage(paymentReceipt));
-        res = await send({ body: form });
-      } else {
-        res = await send({ headers: { "Content-Type": "application/json" }, body: payload });
-      }
-      // A proxy error page (Cloudflare, Hostinger) is HTML, not our JSON answer.
-      const body = await res.json().catch(() => null);
-      if (!body) throw new Error("The site did not answer properly. Please wait a minute and press the button again; your details are still filled in.");
-      if (!res.ok) {
+      );
+      const body = answer.body as { code?: string; error?: string; createdAccount?: unknown; registration?: MemberRegistration };
+      if (answer.status < 200 || answer.status >= 300) {
         if (body.code === "EMAIL_EXISTS") setExistingAccount(true);
         // The 30-minute verification ran out while filling in the form: verify again on step 1.
-        if (["PHONE_NOT_VERIFIED", "EMAIL_NOT_VERIFIED", "CONTACT_NOT_VERIFIED"].includes(body.code)) {
+        if (["PHONE_NOT_VERIFIED", "EMAIL_NOT_VERIFIED", "CONTACT_NOT_VERIFIED"].includes(body.code ?? "")) {
           setContactVerification(null);
           setPhoneRequired(true);
           setStep(1);
         }
+        // The server no longer has a file (kept 24 hours) or the upload session ran out:
+        // send the files again under a new pass, then the form, once.
+        if (["UPLOAD_NOT_FOUND", "UPLOAD_PASS_INVALID", "UPLOAD_INCOMPLETE", "UPLOAD_PASS_MISMATCH"].includes(body.code ?? "") && !resentFiles.current) {
+          resentFiles.current = true;
+          setUploadPass(null);
+          for (const u of neededUploads) u.retry();
+          setWaitingForFiles(true);
+          return;
+        }
         throw new Error(body.error || "Registration failed. Please try again.");
       }
+      clearDraft();
       // A new member is not signed in: the committee must approve the membership first.
       if (body.createdAccount) {
         setJoined(true);
@@ -456,11 +628,12 @@ export default function RegistrationForm({
           }),
         }).catch(() => {});
       }
-      onRegistered(body.registration, Boolean(body.createdAccount));
+      onRegistered(body.registration as MemberRegistration, Boolean(body.createdAccount));
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setSubmitting(false);
+      setSendNote(null);
     }
   };
 
@@ -499,6 +672,7 @@ export default function RegistrationForm({
                 </p>
               )}
               {photoError && <p role="alert" className="text-[11px] font-bold text-rose-700 mt-1">{photoError}</p>}
+              {photo && <UploadLine upload={photoUpload} passError={passError} />}
             </div>
           </div>
           <div className="sm:col-span-2">
@@ -636,6 +810,12 @@ export default function RegistrationForm({
                   </div>
                 </div>
               )}
+              {proof && !proof.type.startsWith("image/") && proof.size > LARGE_PDF_BYTES && (
+                <p className="text-[11px] font-semibold text-amber-800 mt-1">
+                  This PDF is {formatSize(proof.size)}. On mobile data a photo of the document uploads much faster; you can choose a photo instead.
+                </p>
+              )}
+              {proof && <UploadLine upload={proofUpload} passError={passError} />}
               {proofError && <p role="alert" className="text-[11px] font-bold text-rose-700 mt-1">{proofError}</p>}
             </div>
           </fieldset>
@@ -1058,10 +1238,19 @@ export default function RegistrationForm({
                     </div>
                   </div>
                 )}
+                {paymentReceipt && <UploadLine upload={receiptUpload} passError={passError} />}
               </div>
             </div>
           )}
 
+          {sendNote && (
+            <p role="status" aria-live="polite" className="text-xs font-bold text-amber-700">{sendNote}</p>
+          )}
+          {waitingForFiles && (
+            <p role="status" aria-live="polite" className="text-xs font-bold text-emerald-800">
+              Your files are still uploading{shareText ? ` (${shareText.trim()})` : ""}. The form sends itself when they are done; keep this page open.
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-xs font-bold text-rose-700">
               {error}{" "}
@@ -1070,6 +1259,10 @@ export default function RegistrationForm({
           )}
 
           {needsAccount && joinBot.widget}
+          <p className="text-[10px] text-slate-500">
+            Your answers are kept on this phone until the form is sent, so nothing is lost if the page closes (never your password or your files).
+            {filesUploading && !waitingForFiles ? " Your files are uploading in the background; you can press the button any time." : ""}
+          </p>
 
           <div className="flex gap-2.5 pt-2">
             {needsAccount && (
@@ -1083,11 +1276,13 @@ export default function RegistrationForm({
             )}
             <button
               type="submit"
-              disabled={submitting || !total || !joinBot.ready}
+              disabled={submitting || waitingForFiles || !total || !joinBot.ready}
               className="flex-1 py-3 px-5 min-h-[48px] rounded-xl bg-emerald-800 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold shadow-md disabled:opacity-50 transition-all cursor-pointer flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <span>Submitting RSVP…</span>
+              ) : waitingForFiles ? (
+                <span>Uploading your files…{shareText}</span>
               ) : event.isMembershipEvent && needsAccount ? (
                 <span>Join প্রাক্তন সবুজিয়ান পরিষদ &amp; Register</span>
               ) : (

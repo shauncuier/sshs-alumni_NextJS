@@ -41,6 +41,18 @@ export async function register() {
   setTimeout(purge, 60_000).unref();
   setInterval(purge, 24 * 60 * 60_000).unref();
 
+  // Files sent ahead of a form that no form used, and the kept answers of sent forms
+  // (lib/media/staged-uploads.ts, lib/submit-once.ts): gone after 24 hours. Hourly.
+  const { cleanStagedUploads } = await import("./lib/media/staged-uploads");
+  const { cleanSubmissions } = await import("./lib/submit-once");
+  const tidy = () => {
+    void Promise.all([cleanStagedUploads(), cleanSubmissions()]).catch((err) =>
+      console.error("[staged-uploads] Clean-up failed:", err instanceof Error ? err.message : err)
+    );
+  };
+  setTimeout(tidy, 2 * 60_000).unref();
+  setInterval(tidy, 60 * 60_000).unref();
+
   // Email/SMS about direct messages unread for an hour (lib/message-reminders.ts): two
   // minutes after start, then every 10 minutes. Only on the live site (or with
   // MESSAGE_REMINDERS=on), so a development server never writes to real members.

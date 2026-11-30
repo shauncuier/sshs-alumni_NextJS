@@ -8,6 +8,26 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Changed
+- **The join and registration form no longer fails on weak mobile data:**
+  - The photo, the proof and the payment screenshot upload in the background as soon as they
+    are chosen, in small pieces, with "Uploading… 45%" and "✓ Uploaded" under each file.
+  - When the connection drops, the upload waits and goes on by itself from where it stopped
+    ("Waiting for the internet…"); nothing has to be chosen again.
+  - Pressing the button while files are still uploading is fine: the form sends itself once they
+    are done.
+  - The form itself is now only a few KB. If the connection drops while it is sent, it is sent
+    again by itself, and a form that already arrived is never saved twice.
+  - Files are smaller: the profile photo 1200 px, the proof and the payment screenshot 1600 px.
+    A PDF proof over 2 MB gets a note that a photo of it uploads faster.
+  - The answers typed so far stay on the member's own phone until the form is sent, so a closed
+    page loses nothing (never the password, a code or a file).
+- **Security of the new uploads:** uploading needs a short-lived upload pass, given only to a
+  signed-in member, after the phone or email code, or (while Admin has switched codes off) to
+  anyone. Each file belongs to its pass and must match the verified phone, email or account of the
+  form. Files wait in a private folder that is never served, are checked as before when the form
+  is sent, and are deleted after 24 hours if no form uses them.
+
 ## [1.13.1] - 2026-11-30
 
 ### Changed
