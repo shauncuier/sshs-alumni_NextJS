@@ -59,7 +59,9 @@ export default function RootLayout({
       lang="en"
       className="h-full antialiased"
     >
-      <body className="min-h-full flex flex-col">
+      {/* Browser extensions add attributes to <body> before React loads (seen 2026-11-30:
+          __processed_<id>__); this skips the attribute check on this one tag only. */}
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <JsonLd data={organizationJsonLd()} />
         <JsonLd data={websiteJsonLd()} />
         {/* Google Analytics has no script here: Cloudflare Zaraz reports visits from Cloudflare's servers (lib/track.ts). */}
