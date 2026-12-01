@@ -88,6 +88,43 @@ describe("editRegistration", () => {
     expect((await prisma.financeEntry.findMany({ where: { sourceId: reg.id } })).map((f) => [f.sourceLine, f.status])).toEqual([["fee", "APPROVED"]]);
   });
 
+  it("moves the member to the right batch and prices the registration for it", async () => {
+    const { event, reg } = await setup();
+    await prisma.event.update({ where: { id: event.id }, data: { batchFees: [{ fromBatch: 2010, toBatch: 2020, price: 1000 }] } });
+    const { registration, before, after } = await edit(event, reg, { sscBatch: "2015" });
+    expect([registration.batch, registration.totalFee]).toEqual([2015, 1000]);
+    expect([before.sscBatch, after.sscBatch]).toEqual([2000, 2015]);
+    const profile = await prisma.alumniProfile.findUniqueOrThrow({ where: { userId: reg.userId } });
+    expect([profile.sscBatch, profile.graduationYear]).toEqual([2015, 2015]);
+    await expect(edit(event, reg, { sscBatch: 1900 })).rejects.toMatchObject({ status: 400 });
+    await expect(edit(event, reg, { sscBatch: "abc" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("changes the payment type, moving a confirmed payment's income to that account", async () => {
+    const { event, reg } = await setup({ status: "CONFIRMED" });
+    await prisma.eventRegistration.update({ where: { id: reg.id }, data: { donationAmount: 200 } });
+    await prisma.financeEntry.deleteMany({ where: { sourceId: reg.id } });
+    const { postRegistrationIncome } = await import("@/lib/finance/posting");
+    await prisma.$transaction((tx) => postRegistrationIncome(tx, reg.id, "admin@example.test"));
+
+    const { registration, before, after } = await edit(event, reg, { paymentMethod: "bKash" });
+    expect(registration.paymentMethod).toBe("bKash");
+    expect([before.paymentMethod, after.paymentMethod]).toEqual(["Cash", "bKash"]);
+    const lines = await prisma.financeEntry.findMany({ where: { sourceId: reg.id }, include: { account: true }, orderBy: { sourceLine: "asc" } });
+    expect(lines.map((l) => [l.sourceLine, l.amount, l.status, l.account.paymentMethod])).toEqual([
+      ["donation", 20000, "VOID", "Cash"],
+      ["donation-2", 20000, "APPROVED", "bKash"],
+      ["fee", 150000, "VOID", "Cash"],
+      ["fee-2", 150000, "APPROVED", "bKash"],
+    ]);
+    expect(lines[2].voidReason).toBe("Registration corrected: paid by Cash → bKash");
+
+    await expect(edit(event, reg, { paymentMethod: "Gold" })).rejects.toMatchObject({ status: 400 });
+    // The same type again changes nothing in the accounts.
+    await edit(event, reg, { paymentMethod: "bKash" });
+    expect(await prisma.financeEntry.count({ where: { sourceId: reg.id, status: "APPROVED" } })).toBe(2);
+  });
+
   it("refuses cancelled registrations, unknown guest types and an unpaid membership", async () => {
     const { event, reg } = await setup({ membership: true });
     await expect(edit(event, reg, { guests: { Cousin: 1 } })).rejects.toMatchObject({ status: 400 });

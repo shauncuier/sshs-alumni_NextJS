@@ -519,6 +519,26 @@ export default function AdminUsersPage() {
                       <option value="FEMALE">Female</option>
                     </select>
                   )}
+                  {u.batch !== null && viewer?.role === "SUPER_ADMIN" && (
+                    <select
+                      aria-label={`SSC batch of ${u.name}`}
+                      title="Fix a batch entered wrongly (super admin only)"
+                      disabled={busy}
+                      className={`${input} bg-white lg:w-24 min-h-[40px] py-2`}
+                      value={u.batch}
+                      onChange={(e) => {
+                        const batch = Number(e.target.value);
+                        if (!window.confirm(`Move ${u.name} from SSC ${u.batch} to SSC ${batch}? Their profile and their batch price for events change.`)) {
+                          e.target.value = String(u.batch);
+                          return;
+                        }
+                        void update(u, { action: "batch", batch }, `${u.name} is now in SSC ${batch}.`);
+                      }}
+                    >
+                      {!BATCH_YEARS.includes(u.batch) && <option value={u.batch}>{u.batch}</option>}
+                      {BATCH_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  )}
                   <button type="button" disabled={busy} onClick={() => setResetting(u)} className={ghostButton}>
                     <Key className="w-3.5 h-3.5" /> <span>Password</span>
                   </button>

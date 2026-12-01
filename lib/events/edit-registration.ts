@@ -6,7 +6,8 @@ import { toAdminRegistration, WITH_USER } from "./admin";
 import { computeFee, formatTaka, isChildGuestType, MAX_CHILD_GUEST_AGE, storedDiscountRule, storedGuests } from "./pricing";
 import { eventFeeRules } from "./service";
 import { ensureTokens } from "./tokens";
-import type { AdminRegistration, GuestLine, GuestPerson } from "./types";
+import { PAYMENT_METHODS, type AdminRegistration, type GuestLine, type GuestPerson } from "./types";
+import { readBatchYear, setMemberBatch } from "@/lib/members/batch";
 
 const MAX_AMOUNT = 1_000_000;
 
@@ -21,12 +22,18 @@ export interface RegistrationEdit {
   guestPeople?: unknown;
   /** The amount actually paid, when it differs from the event's prices. */
   amountOverride?: unknown;
+  /** The member's SSC batch, when it was entered wrongly: changes their profile, and the price. */
+  sscBatch?: unknown;
+  /** How the member actually paid (bKash, Nagad, Bangla QR, Bank, Cash). */
+  paymentMethod?: unknown;
 }
+
+type EditSnapshot = { packageName: string | null; guests: GuestLine[]; headCount: number; totalFee: number; sscBatch: number | null; paymentMethod: string | null };
 
 export interface RegistrationEditResult {
   registration: AdminRegistration;
-  before: { packageName: string | null; guests: GuestLine[]; headCount: number; totalFee: number };
-  after: { packageName: string | null; guests: GuestLine[]; headCount: number; totalFee: number };
+  before: EditSnapshot;
+  after: EditSnapshot;
 }
 
 function readAmount(value: unknown): number | null {
@@ -36,6 +43,14 @@ function readAmount(value: unknown): number | null {
     throw new AppError("INVALID_AMOUNT", 400, "The amount paid must be a whole number of taka.");
   }
   return n;
+}
+
+function readMethod(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string" || !(PAYMENT_METHODS as readonly string[]).includes(value)) {
+    throw new AppError("INVALID_PAYMENT_METHOD", 400, `Please choose the payment type: ${PAYMENT_METHODS.join(", ")}.`);
+  }
+  return value;
 }
 
 /** The names typed for each guest, else the ones already stored; a guest without a name is fine here. */
@@ -58,23 +73,29 @@ function withPeople(lines: GuestLine[], raw: unknown, previous: GuestLine[]): Gu
 
 /**
  * The super admin corrects a registration the member filled in wrongly (e.g. paid for four
- * people but chose one): its package, guests and fee. The fee comes from the event's prices
- * unless the amount actually paid is given. On a paid registration the accounts are
- * corrected (old fee income voided, the new amount posted) and the food tokens follow the
- * new head count. The event's capacity is not checked: these people have already paid.
+ * people but chose one): its package, guests and fee, the payment type, and the member's SSC
+ * batch (their profile changes too). The fee comes from the event's prices (for the batch
+ * chosen) unless the amount actually paid is given. On a paid registration the accounts are
+ * corrected (old income voided, the new amount posted, into the account of the payment type)
+ * and the food tokens follow the new head count. The event's capacity is not checked: these people have already paid.
  */
 export async function editRegistration(args: RegistrationEdit): Promise<RegistrationEditResult> {
   const override = readAmount(args.amountOverride);
+  const newBatch = args.sscBatch === undefined || args.sscBatch === null || args.sscBatch === "" ? null : readBatchYear(args.sscBatch);
+  const newMethod = readMethod(args.paymentMethod);
 
   const { before, after } = await prisma.$transaction(async (tx) => {
     const reg = await tx.eventRegistration.findUnique({ where: { id: args.registrationId }, include: { event: true, discount: { select: { type: true, value: true } }, user: { include: { profile: { select: { sscBatch: true } } } } } });
     if (!reg || reg.eventId !== args.eventId) throw new AppError("REGISTRATION_NOT_FOUND", 404, "Registration not found.");
     if (reg.status === "CANCELLED") throw new AppError("INVALID_TRANSITION", 409, "This registration is cancelled.");
+    const oldBatch = reg.user.profile?.sscBatch ?? null;
+    if (newBatch !== null) await setMemberBatch(tx, reg.userId, newBatch);
+    const batch = newBatch ?? oldBatch;
 
     const price = computeFee(
       eventFeeRules(reg.event),
       { packageName: args.packageName ?? null, guests: args.guests ?? {}, donationAmount: reg.donationAmount },
-      { sscBatch: reg.user.profile?.sscBatch },
+      { sscBatch: batch },
       // The discount the member registered with still applies to the corrected package.
       storedDiscountRule(reg)
     );
@@ -84,6 +105,11 @@ export async function editRegistration(args: RegistrationEdit): Promise<Registra
     if (reg.event.isMembershipEvent && totalFee <= 0) {
       throw new AppError("MEMBERSHIP_MUST_BE_PAID", 400, "Membership registration requires a fee.");
     }
+    const paymentMethod = newMethod ?? reg.paymentMethod;
+    if (newMethod !== null && newMethod !== reg.paymentMethod && totalFee <= 0) {
+      throw new AppError("NOTHING_PAID", 400, "This registration is free, so it has no payment type.");
+    }
+    const methodChanged = paymentMethod !== reg.paymentMethod;
 
     const write = await tx.eventRegistration.updateMany({
       where: { id: reg.id, status: reg.status, updatedAt: reg.updatedAt },
@@ -97,13 +123,18 @@ export async function editRegistration(args: RegistrationEdit): Promise<Registra
         totalFee,
         // An amount typed by the admin is what was paid: no separate discount on the slip.
         discountAmount: override === null ? price.discount : 0,
+        paymentMethod,
       },
     });
     if (write.count === 0) throw new AppError("INVALID_TRANSITION", 409, "Another admin just changed this registration. Refresh and try again.");
 
     if (reg.status === "CONFIRMED" || reg.status === "CHECKED_IN") {
-      if (totalFee !== reg.totalFee) {
-        await repostRegistrationFee(tx, reg.id, `Registration corrected: ${formatTaka(reg.totalFee)} → ${formatTaka(totalFee)}`, args.adminEmail);
+      if (totalFee !== reg.totalFee || methodChanged) {
+        const why = [
+          totalFee !== reg.totalFee ? `${formatTaka(reg.totalFee)} → ${formatTaka(totalFee)}` : null,
+          methodChanged ? `paid by ${reg.paymentMethod ?? "nothing"} → ${paymentMethod}` : null,
+        ].filter(Boolean).join(", ");
+        await repostRegistrationFee(tx, reg.id, `Registration corrected: ${why}`, args.adminEmail, { donation: methodChanged });
       }
       // Tokens are made when first printed; once they exist, they follow the head count.
       await tx.eventToken.deleteMany({ where: { registrationId: reg.id, usedAt: null, person: { gt: Math.max(1, price.headCount) } } });
@@ -111,8 +142,8 @@ export async function editRegistration(args: RegistrationEdit): Promise<Registra
     }
 
     return {
-      before: { packageName: reg.packageName, guests: previous, headCount: reg.headCount, totalFee: reg.totalFee },
-      after: { packageName: price.pkg?.name ?? null, guests, headCount: price.headCount, totalFee },
+      before: { packageName: reg.packageName, guests: previous, headCount: reg.headCount, totalFee: reg.totalFee, sscBatch: oldBatch, paymentMethod: reg.paymentMethod },
+      after: { packageName: price.pkg?.name ?? null, guests, headCount: price.headCount, totalFee, sscBatch: batch, paymentMethod },
     };
   });
 

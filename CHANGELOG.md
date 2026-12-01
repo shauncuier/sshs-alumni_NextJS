@@ -8,6 +8,11 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+
+- The super admin can fix a member's SSC batch when it was entered wrongly: in an event registration's **Edit** dialog (the price follows the new batch) or in Admin → Users. The member's profile moves to the new batch everywhere on the site.
+- The super admin can change a registration's payment type (bKash, Nagad, Bangla QR, Bank, Cash) in the same **Edit** dialog. On a confirmed payment, the income moves to that payment type's account in the books.
+
 ## [1.15.1] - 2026-12-01
 
 ### Security

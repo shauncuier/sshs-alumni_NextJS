@@ -62,7 +62,8 @@ export async function GET(_req: Request, { params }: Params) {
   }
 }
 
-// PUT { packageName, guests, guestPeople, amountOverride, note } — correct the package, guests and fee.
+// PUT { packageName, guests, guestPeople, amountOverride, sscBatch, paymentMethod, note } — correct
+// the package, guests, fee, payment type and the member's SSC batch.
 export async function PUT(req: Request, { params }: Params) {
   try {
     requireSameOrigin(req);
@@ -80,11 +81,20 @@ export async function PUT(req: Request, { params }: Params) {
       guests,
       guestPeople: body.guestPeople,
       amountOverride: body.amountOverride,
+      sscBatch: body.sscBatch,
+      paymentMethod: body.paymentMethod,
     });
+    const { before, after } = result;
+    const changes = [
+      `${before.headCount} → ${after.headCount} people`,
+      `৳${before.totalFee} → ৳${after.totalFee}`,
+      before.sscBatch !== after.sscBatch ? `SSC ${before.sscBatch} → ${after.sscBatch}` : null,
+      before.paymentMethod !== after.paymentMethod ? `paid by ${before.paymentMethod ?? "nothing"} → ${after.paymentMethod}` : null,
+    ].filter(Boolean);
     await logActivity({
       category: "ADMIN",
       action: "registration.edited",
-      summary: `Corrected registration of ${result.registration.name}: ${result.before.headCount} → ${result.after.headCount} people, ৳${result.before.totalFee} → ৳${result.after.totalFee}`,
+      summary: `Corrected registration of ${result.registration.name}: ${changes.join(", ")}`,
       actor: me,
       targetType: "EventRegistration",
       targetId: regId,

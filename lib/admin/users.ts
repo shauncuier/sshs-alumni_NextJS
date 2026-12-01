@@ -9,6 +9,7 @@ import path from "node:path";
 import { removeAvatarDir, uploadsRoot } from "@/lib/media/avatars";
 import { normalizeGender } from "@/lib/members/gender";
 import { moveAvatarIfNowHidden } from "@/lib/members/photo-files";
+import { readBatchYear, setMemberBatch } from "@/lib/members/batch";
 
 /**
  * User management for the admin console. Who may do what:
@@ -214,7 +215,8 @@ export type UserChange =
   | { action: "disable" }
   | { action: "enable" }
   | { action: "password"; password: unknown }
-  | { action: "gender"; gender: unknown };
+  | { action: "gender"; gender: unknown }
+  | { action: "batch"; batch: unknown };
 
 export async function updateUser(actor: Actor, targetId: string, change: UserChange): Promise<AdminUserRow> {
   const target = await prisma.user.findUnique({ where: { id: targetId }, select: { id: true, email: true, role: true } });
@@ -231,6 +233,15 @@ export async function updateUser(actor: Actor, targetId: string, change: UserCha
     if (!profile) throw new AppError("NO_PROFILE", 400, "This account has no member profile.");
     await prisma.alumniProfile.update({ where: { userId: target.id }, data: { gender } });
     await moveAvatarIfNowHidden(target.id, profile);
+    return toRow(await prisma.user.findUniqueOrThrow({ where: { id: target.id }, select: rowSelect }));
+  }
+
+  // A batch entered wrongly: only the super admin moves a member to another batch (it also
+  // changes their event price by batch). No sign-out: the session picks it up on its next read.
+  if (change.action === "batch") {
+    if (actor.role !== "SUPER_ADMIN") throw new AppError("FORBIDDEN", 403, "Only the super admin can change a member's batch.");
+    const batch = readBatchYear(change.batch);
+    await prisma.$transaction((tx) => setMemberBatch(tx, target.id, batch));
     return toRow(await prisma.user.findUniqueOrThrow({ where: { id: target.id }, select: rowSelect }));
   }
 

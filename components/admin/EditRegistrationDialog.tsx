@@ -4,16 +4,18 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { Dialog } from "@/components/admin/content-kit";
 import { computeFee, formatTaka, isChildGuestType, normalizePackages, MAX_CHILD_GUEST_AGE } from "@/lib/events/pricing";
-import type { AdminRegistration, PublicEvent } from "@/lib/events/types";
+import { PAYMENT_METHODS, type AdminRegistration, type PublicEvent } from "@/lib/events/types";
+import { FIRST_SSC_BATCH } from "@/lib/data";
 
 type Person = { name: string; age: string };
 
 const input = "w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none";
 const label = "block text-xs font-semibold text-slate-700 mb-1";
+const BATCH_YEARS = Array.from({ length: new Date().getFullYear() - FIRST_SSC_BATCH + 1 }, (_, i) => new Date().getFullYear() - i);
 
 /**
- * The super admin corrects a registration the member filled in wrongly: package, guests
- * and the amount paid. Saved by PUT /api/admin/events/[id]/registrations/[regId].
+ * The super admin corrects a registration the member filled in wrongly: package, guests,
+ * the amount paid, the payment type, and the member's SSC batch (their profile changes too). Saved by PUT /api/admin/events/[id]/registrations/[regId].
  */
 export default function EditRegistrationDialog({
   eventId,
@@ -31,6 +33,8 @@ export default function EditRegistrationDialog({
   const [guests, setGuests] = useState<Record<string, number>>({});
   const [people, setPeople] = useState<Record<string, Person[]>>({});
   const [amount, setAmount] = useState("");
+  const [batch, setBatch] = useState("");
+  const [method, setMethod] = useState("");
   const [overridden, setOverridden] = useState(false);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -47,6 +51,8 @@ export default function EditRegistrationDialog({
         setGuests(Object.fromEntries(reg.guests.map((g) => [g.name, g.count])));
         setPeople(Object.fromEntries(reg.guests.map((g) => [g.name, (g.people ?? []).map((p) => ({ name: p.name, age: p.age == null ? "" : String(p.age) }))])));
         setAmount(String(reg.totalFee));
+        setBatch(reg.batch == null ? "" : String(reg.batch));
+        setMethod(reg.paymentMethod ?? "");
       })
       .catch((err: Error) => setError(err.message));
   }, [eventId, registrationId]);
@@ -73,7 +79,7 @@ export default function EditRegistrationDialog({
         batchFees: event.batchFees,
       },
       { packageName: pkg || null, guests },
-      { sscBatch: reg.batch },
+      { sscBatch: batch ? Number(batch) : reg.batch },
       reg.discountRule
     );
   } catch (err) {
@@ -81,6 +87,8 @@ export default function EditRegistrationDialog({
   }
   const fee = overridden ? Number(amount) : (price?.fee ?? reg.totalFee);
   const paid = reg.status === "CONFIRMED" || reg.status === "CHECKED_IN";
+  const batchChanged = batch !== "" && Number(batch) !== reg.batch;
+  const methodChanged = method !== "" && method !== (reg.paymentMethod ?? "");
 
   const setCount = (name: string, count: number) => setGuests((g) => ({ ...g, [name]: count }));
   const setPerson = (name: string, i: number, patch: Partial<Person>) =>
@@ -100,7 +108,15 @@ export default function EditRegistrationDialog({
       const res = await fetch(`/api/admin/events/${eventId}/registrations/${registrationId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageName: pkg || null, guests, guestPeople, amountOverride: overridden ? amount : null, note }),
+        body: JSON.stringify({
+          packageName: pkg || null,
+          guests,
+          guestPeople,
+          amountOverride: overridden ? amount : null,
+          sscBatch: batchChanged ? Number(batch) : null,
+          paymentMethod: methodChanged ? method : null,
+          note,
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "Could not save the registration.");
@@ -118,6 +134,29 @@ export default function EditRegistrationDialog({
         Now: {reg.packageName ?? "Member"} · {reg.headCount} {reg.headCount === 1 ? "person" : "people"} · {formatTaka(reg.totalFee)}
         {reg.paymentMethod ? ` · ${reg.paymentMethod}` : ""}
       </p>
+
+      <div className="grid grid-cols-2 gap-3">
+        {reg.batch !== null && (
+          <div>
+            <label htmlFor="edit-reg-batch" className={label}>SSC batch</label>
+            <select id="edit-reg-batch" className={input} value={batch} onChange={(e) => setBatch(e.target.value)}>
+              {BATCH_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </div>
+        )}
+        <div>
+          <label htmlFor="edit-reg-method" className={label}>Payment type</label>
+          <select id="edit-reg-method" className={input} value={method} onChange={(e) => setMethod(e.target.value)}>
+            {!reg.paymentMethod && <option value="">Not paid</option>}
+            {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </div>
+      </div>
+      {batchChanged && (
+        <p className="text-xs text-slate-600">
+          The member&apos;s profile moves to SSC {batch}, everywhere on the site. The price below uses the new batch.
+        </p>
+      )}
 
       {event.packages.length > 0 && (
         <div>
@@ -216,8 +255,10 @@ export default function EditRegistrationDialog({
         <p className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {fee !== reg.totalFee
-            ? `The payment is confirmed: the accounts will be corrected (the ${formatTaka(reg.totalFee)} income is voided and ${formatTaka(fee || 0)} posted). `
-            : "The payment is confirmed. "}
+            ? `The payment is confirmed: the accounts will be corrected (the ${formatTaka(reg.totalFee)} income is voided and ${formatTaka(fee || 0)} posted${methodChanged ? ` to the ${method} account` : ""}). `
+            : methodChanged
+              ? `The payment is confirmed: the income moves to the ${method} account. `
+              : "The payment is confirmed. "}
           Food tokens follow the new head count; reprint the slip and tokens.
         </p>
       )}

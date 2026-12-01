@@ -205,7 +205,7 @@ export const authOptions: NextAuthOptions = {
         let current;
         try {
           current = id
-            ? await prisma.user.findUnique({ where: { id }, select: { role: true, status: true, sessionVersion: true, disabledAt: true, profile: { select: { avatarUrl: true } } } })
+            ? await prisma.user.findUnique({ where: { id }, select: { role: true, status: true, sessionVersion: true, disabledAt: true, profile: { select: { avatarUrl: true, sscBatch: true } } } })
             : null;
         } catch {
           // Database briefly unreachable: keep the session rather than sign everyone out.
@@ -218,6 +218,8 @@ export const authOptions: NextAuthOptions = {
         token.status = current.status;
         // The header photo follows the profile: a new or moved photo shows without signing in again.
         token.picture = current.profile?.avatarUrl || "/logo.png";
+        // A batch corrected by the super admin shows without signing in again.
+        if (current.profile?.sscBatch) token.batchYear = current.profile.sscBatch;
       }
       return token;
     },

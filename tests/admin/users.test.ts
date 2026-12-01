@@ -115,6 +115,17 @@ describe("updateUser", () => {
     await expect(updateUser(admin, member.id, { action: "password", password: "short" })).rejects.toMatchObject({ status: 400 });
   });
 
+  it("lets only the super admin fix a member's batch, without signing them out", async () => {
+    const admin = await actorFor("ADMIN");
+    const root = await actorFor("SUPER_ADMIN");
+    const member = await makeMember();
+    await expect(updateUser(admin, member.id, { action: "batch", batch: 2012 })).rejects.toMatchObject({ status: 403 });
+    await expect(updateUser(root, member.id, { action: "batch", batch: 1800 })).rejects.toMatchObject({ status: 400 });
+    expect(await updateUser(root, member.id, { action: "batch", batch: "2012" })).toMatchObject({ batch: 2012 });
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: member.id }, include: { profile: true } });
+    expect([user.profile?.sscBatch, user.profile?.graduationYear, user.sessionVersion]).toEqual([2012, 2012, 0]);
+  });
+
   it("enforces who may manage whom", async () => {
     const admin = await actorFor("ADMIN");
     const root = await actorFor("SUPER_ADMIN");
