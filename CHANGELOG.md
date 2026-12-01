@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-01
+
 ### Added
 
 - The super admin can fix a member's SSC batch when it was entered wrongly: in an event registration's **Edit** dialog (the price follows the new batch) or in Admin → Users. The member's profile moves to the new batch everywhere on the site.
@@ -340,7 +342,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.1...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.1...v1.16.0
 [1.15.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.0...v1.14.1
