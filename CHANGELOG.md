@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-01
+
 ### Security
 - Updated `cross-spawn` (pulled in by build tools) from 7.0.6 to 7.1.2 for GHSA-ghv9-86vm-4v8m.
   The bug only affected Windows, so the live server was not exposed; `npm audit` now reports 0.
@@ -333,7 +335,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.1...HEAD
+[1.15.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.13.1...v1.14.0
