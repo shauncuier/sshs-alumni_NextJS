@@ -11,6 +11,11 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 ### Security
 - Updated `cross-spawn` (pulled in by build tools) from 7.0.6 to 7.1.2 for GHSA-ghv9-86vm-4v8m.
   The bug only affected Windows, so the live server was not exposed; `npm audit` now reports 0.
+- Updated `mysql2` (used by the Prisma command-line tool when the database schema is updated) from
+  3.24.6 to 3.26.0 for GHSA-f763-mv98-7rv9, GHSA-mccj-fxgw-vqw2 and GHSA-cc6q-ch5m-cffx, and
+  `flatted` (used by the code checker) from 3.4.4 to 3.5.0 for GHSA-362p-2g6x-jgj9,
+  GHSA-2pmx-fqfh-7m9p and GHSA-rpvg-j7px-h4mj. Hostinger's scan had flagged all seven. The
+  running site talks to the database through a different driver, so members were not affected.
 
 ## [1.15.0] - 2026-12-01
 

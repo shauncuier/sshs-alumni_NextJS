@@ -74,7 +74,8 @@
   "overrides": {
     "mariadb": "$mariadb",
     "source-map-js": "^1.2.2",
-    "mysql2": "^3.24.5",
+    "mysql2": "^3.26.0",
+    "flatted": "^3.5.0",
     "deepmerge-ts": "^8.0.2",
     "nodemailer": "$nodemailer",
     "effect": "^3.22.5",
