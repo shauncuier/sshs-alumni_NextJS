@@ -8,6 +8,11 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Changed
+- **Sign in with a mobile number or email, in two tabs:** the login page opens on "Mobile number"
+  (with the phone's number keyboard), and "Email" is one tap away. Each device remembers the tab
+  last used to sign in.
+
 ## [1.14.1] - 2026-11-30
 
 ### Changed
