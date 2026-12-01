@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Security
+- Updated `cross-spawn` (pulled in by build tools) from 7.0.6 to 7.1.2 for GHSA-ghv9-86vm-4v8m.
+  The bug only affected Windows, so the live server was not exposed; `npm audit` now reports 0.
+
 ## [1.15.0] - 2026-12-01
 
 ### Changed
