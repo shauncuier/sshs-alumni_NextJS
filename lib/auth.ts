@@ -10,6 +10,7 @@ import { clientIp } from "@/lib/client-ip";
 import { requireTurnstile } from "@/lib/turnstile";
 import { currentMode } from "@/lib/db-mode";
 import { canonicalPhone } from "@/lib/phone-registry";
+import { INVALID_LOGIN_MESSAGE } from "@/lib/login-messages";
 
 export const SIGN_IN_PAUSED_MESSAGE =
   "Signing in is paused for a few minutes while we fix a problem with the database. If you are already signed in, you stay signed in.";
@@ -20,7 +21,7 @@ const header = (req: AuthorizeRequest, name: string) => {
   return (Array.isArray(v) ? v[0] : v) ?? null;
 };
 
-export const INVALID_LOGIN_MESSAGE = "Invalid email/mobile number or password. Please check and try again.";
+export { INVALID_LOGIN_MESSAGE };
 const TOO_MANY_ATTEMPTS_MESSAGE = "Too many sign-in attempts. Please try again later.";
 const LOGIN_LIMIT = { limit: 10, windowMs: 15 * 60_000 };
 

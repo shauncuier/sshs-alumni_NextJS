@@ -11,6 +11,7 @@ import { ArrowRight, UserCheck, Lock, Mail, AlertCircle, Smartphone } from "luci
 import PasswordInput from "@/components/shared/PasswordInput";
 import { useTurnstile } from "@/components/shared/useTurnstile";
 import { track } from "@/lib/track";
+import { INVALID_LOGIN_MESSAGE } from "@/lib/login-messages";
 
 /**
  * Two ways to sign in, mobile number first (most members joined with one). The server
@@ -89,9 +90,10 @@ function LoginForm() {
 
       if (res?.error) {
         // authorize() throws user-facing messages (bad credentials, database down);
-        // "CredentialsSignin" is NextAuth's generic code when there is no message.
+        // "CredentialsSignin" is NextAuth's generic code when there is no message. A wrong
+        // number/email or password is reworded for the tab in use.
         setErrorMessage(
-          res.error === "CredentialsSignin"
+          res.error === "CredentialsSignin" || res.error === INVALID_LOGIN_MESSAGE
             ? loginBy === "phone"
               ? "Wrong mobile number or password. Check both and try again, or sign in with your email."
               : "Wrong email or password. Check both and try again, or sign in with your mobile number."
@@ -184,7 +186,7 @@ function LoginForm() {
                       tabIndex={active ? 0 : -1}
                       onClick={() => chooseLoginBy(key)}
                       onKeyDown={onTabKey}
-                      className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg font-bold text-sm sm:text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                      className={`flex items-center justify-center gap-1.5 min-h-11 py-2.5 rounded-lg font-bold text-sm sm:text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                         active
                           ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
                           : "text-slate-500 hover:text-slate-800"
@@ -246,9 +248,13 @@ function LoginForm() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
+                      aria-describedby="login-email-hint"
                       className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-800 text-base sm:text-xs"
                     />
                   </div>
+                  <p id="login-email-hint" className="mt-1 text-[11px] text-slate-500">
+                    The email you joined with.
+                  </p>
                 </>
               )}
             </div>
