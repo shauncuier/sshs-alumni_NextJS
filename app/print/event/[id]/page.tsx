@@ -244,7 +244,7 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
               listOpts.paymentMethod ? `paid by ${listOpts.paymentMethod}` : null,
               listOpts.status ? LIST_STATUSES[listOpts.status].toLowerCase() : null,
               listOpts.q ? `search “${listOpts.q}”` : null,
-              listOpts.sort && listOpts.sort !== "entry" ? `sorted: ${LIST_SORTS[listOpts.sort].toLowerCase()}` : null,
+              listOpts.sort && listOpts.sort !== "entry" ? `sorted by ${LIST_SORTS[listOpts.sort].charAt(0).toLowerCase()}${LIST_SORTS[listOpts.sort].slice(1)}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
