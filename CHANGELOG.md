@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Security
+
+- nodemailer (sends the site's email) updated from 10.2.1 to 10.6.3, fixing GHSA-w5r8-mmxv-957g (`attachDataUrls` mixing inline images into shared attachments, and opening undecodable `data:` URLs as file paths), from Hostinger's dependency scan. The site never turns on `attachDataUrls`, so it was not exposed.
+
 ## [1.17.1] - 2026-12-02
 
 ### Security
