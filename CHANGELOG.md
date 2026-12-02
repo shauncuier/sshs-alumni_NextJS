@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-12-03
+
 ### Security
 
 - nodemailer (sends the site's email) updated from 10.2.1 to 10.6.3, fixing GHSA-w5r8-mmxv-957g (`attachDataUrls` mixing inline images into shared attachments, and opening undecodable `data:` URLs as file paths), from Hostinger's dependency scan. The site never turns on `attachDataUrls`, so it was not exposed.
@@ -358,7 +360,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.2...HEAD
+[1.17.2]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.1...v1.16.0
