@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-02
+
 ### Added
 
 - The printed **Entries list** (event → Print → Entries list) can be sorted (order entered, newest first, name, batch, amount) and filtered by payment type, door status (checked in or not) and a search for a name, mobile, slip, form number or TrxID. The printout says which filters were used, and picking a batch keeps them.
@@ -346,7 +348,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.0...HEAD
+[1.17.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.1...v1.16.0
 [1.15.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.14.1...v1.15.0
