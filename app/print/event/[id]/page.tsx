@@ -8,13 +8,13 @@ import { registrationFormsForEvent, type FilledRegistrationForm as FilledForm } 
 import PrintButton from "@/components/print/PrintButton";
 import { logActivity } from "@/lib/activity-log";
 import { slipsForEvent } from "@/lib/events/slips";
-import { registrationListForPrint, type RegistrationListRow } from "@/lib/events/registration-list";
+import { LIST_SORTS, LIST_STATUSES, readListOptions, registrationListForPrint, type RegistrationListRow } from "@/lib/events/registration-list";
 import { formatTaka } from "@/lib/events/pricing";
 import { MAX_TOKENS_PER_PRINT, MEAL_ROWS_PER_SHEET, tokenSheetLayout, tokensForPrint, type PrintableToken } from "@/lib/events/tokens";
 import { can } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session-user";
-import { OFFLINE_SOURCE } from "@/lib/events/types";
+import { OFFLINE_SOURCE, PAYMENT_METHODS } from "@/lib/events/types";
 
 export const metadata: Metadata = { title: "Print slips and tokens", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -44,7 +44,8 @@ function chunk<T>(list: T[], size: number): T[][] {
  * sheets: ?what=slips (payment slips, 2 per A4) or ?what=tokens (food and kit tokens,
  * 21 per A4), for every confirmed registration, one batch (&batch=) or one (&reg=).
  * &source=offline limits any of these to the paper forms the committee typed in.
- * ?what=list prints the register: one row per confirmed registration with its totals.
+ * ?what=list prints the register: one row per confirmed registration with its totals,
+ * sorted (&sort=) and filtered by payment type (&pay=), door status (&status=) or a search (&q=).
  * ?what=forms prints every registration (pending too, not cancelled) as the filled-in
  * paper registration form, one Legal page each; save it as PDF to download.
  */
@@ -61,6 +62,8 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
   const batch = Number(first(sp.batch)) || null;
   const offline = first(sp.source) === "offline";
   const source = offline ? OFFLINE_SOURCE : null;
+  const listOpts = readListOptions((k) => first(sp[k]));
+  const listFiltered = Boolean(listOpts.paymentMethod || listOpts.status || listOpts.q);
 
   const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true } });
   if (!event) notFound();
@@ -83,7 +86,7 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
       error = (err as Error).message;
     }
   }
-  const list: RegistrationListRow[] = what === "list" ? await registrationListForPrint(id, { batch, source }) : [];
+  const list: RegistrationListRow[] = what === "list" ? await registrationListForPrint(id, { batch, source, ...listOpts }) : [];
   const forms: FilledForm[] = what === "forms" ? await registrationFormsForEvent(id, { registrationId, batch, source, paperSource: OFFLINE_SOURCE }) : [];
   const tokenLayout = tokenSheetLayout(tokens);
   const count = what === "slips" ? slips.length : what === "list" ? list.length : what === "forms" ? forms.length : tokens.length;
@@ -93,17 +96,24 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
     await logActivity({
       category: "EVENT",
       action: `${what}.printed`,
-      summary: `Opened ${count} ${noun}${count === 1 ? "" : "s"} for printing: ${event.title}${offline ? ", paper forms" : ""}${batch ? `, batch ${batch}` : ""}`,
+      summary: `Opened ${count} ${noun}${count === 1 ? "" : "s"} for printing: ${event.title}${offline ? ", paper forms" : ""}${batch ? `, batch ${batch}` : ""}${what === "list" && listFiltered ? ", filtered" : ""}`,
       actor: user,
       targetType: "Event",
       targetId: event.id,
-      metadata: { what, batch, registrationId, source, count },
+      metadata: { what, batch, registrationId, source, count, ...(what === "list" ? listOpts : {}) },
     });
   }
 
   const link = (params: Record<string, string | number | null>) => {
     const q = new URLSearchParams({ what });
     if (offline) q.set("source", "offline");
+    // The list keeps its order and filters when another batch is picked.
+    if (what === "list") {
+      if (listOpts.sort && listOpts.sort !== "entry") q.set("sort", listOpts.sort);
+      if (listOpts.paymentMethod) q.set("pay", listOpts.paymentMethod);
+      if (listOpts.status) q.set("status", listOpts.status);
+      if (listOpts.q) q.set("q", listOpts.q);
+    }
     for (const [k, v] of Object.entries(params)) if (v !== null && v !== "") q.set(k, String(v));
     return `/print/event/${id}?${q}`;
   };
@@ -168,6 +178,43 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
             {count > 0 && <PrintButton />}
           </div>
         </div>
+        {what === "list" && (
+          <form method="get" className="max-w-5xl mx-auto mt-2 flex flex-wrap items-end gap-2 text-xs">
+            <input type="hidden" name="what" value="list" />
+            {offline && <input type="hidden" name="source" value="offline" />}
+            {batch && <input type="hidden" name="batch" value={batch} />}
+            <label className="flex flex-col gap-0.5 font-semibold text-slate-700">
+              Sort by
+              <select name="sort" defaultValue={listOpts.sort ?? "entry"} className="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-normal">
+                {Object.entries(LIST_SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-0.5 font-semibold text-slate-700">
+              Paid by
+              <select name="pay" defaultValue={listOpts.paymentMethod ?? ""} className="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-normal">
+                <option value="">All payment types</option>
+                {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-0.5 font-semibold text-slate-700">
+              Door
+              <select name="status" defaultValue={listOpts.status ?? ""} className="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-normal">
+                <option value="">Everyone</option>
+                {Object.entries(LIST_STATUSES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-0.5 font-semibold text-slate-700 grow sm:grow-0">
+              Search
+              <input type="search" name="q" defaultValue={listOpts.q ?? ""} placeholder="Name, mobile, slip, form no., TrxID" className="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-normal sm:w-56" />
+            </label>
+            <button type="submit" className="px-3 py-1.5 rounded-lg bg-emerald-800 text-white font-bold cursor-pointer">Apply</button>
+            {(listFiltered || (listOpts.sort && listOpts.sort !== "entry")) && (
+              <Link href={`/print/event/${id}?what=list${batch ? `&batch=${batch}` : ""}${offline ? "&source=offline" : ""}`} className="px-3 py-1.5 rounded-lg border border-slate-300 font-bold">
+                Reset
+              </Link>
+            )}
+          </form>
+        )}
         <p className="max-w-5xl mx-auto mt-1 text-[11px] text-slate-500">
           Print on A4 at 100% (actual size) with background graphics on.{" "}
           {what === "forms" ? "Legal paper (8.5 × 14 in), one form per page, laid out like the paper registration form. To download, choose “Save as PDF” as the printer." : what === "list" ? "A4 landscape; the column headings repeat on every page. Tick and sign each row when you check it." : what === "tokens" ? `One row per person: breakfast, lunch and dinner side by side, so cut each row as a strip and hand it to that person. Kit tokens follow on their own sheets. Each token works once at its counter. Up to ${MAX_TOKENS_PER_PRINT} tokens per print: pick a batch for big events.` : "Two slips per page; cut along the middle."}
@@ -175,7 +222,7 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
       </div>
 
       {error && <p className="no-print max-w-5xl mx-auto mt-6 px-4 text-sm font-bold text-rose-700">{error}</p>}
-      {!error && count === 0 && <p className="no-print max-w-5xl mx-auto mt-6 px-4 text-sm text-slate-500">{what === "forms" ? (offline ? "No paper-form registrations to print." : "No registrations to print.") : offline ? "No confirmed paper-form registrations to print." : "No confirmed registrations to print."}</p>}
+      {!error && count === 0 && <p className="no-print max-w-5xl mx-auto mt-6 px-4 text-sm text-slate-500">{what === "list" && listFiltered ? "No registrations match these filters." : what === "forms" ? (offline ? "No paper-form registrations to print." : "No registrations to print.") : offline ? "No confirmed paper-form registrations to print." : "No confirmed registrations to print."}</p>}
 
       <div className="py-6 print:py-0 flex flex-col items-center gap-6 print:gap-0 overflow-x-auto">
         {what === "slips" &&
@@ -187,7 +234,22 @@ export default async function EventPrintPage({ params, searchParams }: Props) {
             </div>
           ))}
         {what === "forms" && forms.map((f) => <FilledRegistrationForm key={f.registrationId} form={f} />)}
-        {what === "list" && count > 0 && <RegistrationList rows={list} title={event.title} offline={offline} batch={batch} />}
+        {what === "list" && count > 0 && (
+          <RegistrationList
+            rows={list}
+            title={event.title}
+            offline={offline}
+            batch={batch}
+            note={[
+              listOpts.paymentMethod ? `paid by ${listOpts.paymentMethod}` : null,
+              listOpts.status ? LIST_STATUSES[listOpts.status].toLowerCase() : null,
+              listOpts.q ? `search “${listOpts.q}”` : null,
+              listOpts.sort && listOpts.sort !== "entry" ? `sorted: ${LIST_SORTS[listOpts.sort].toLowerCase()}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+        )}
         {/* One row per person (breakfast, lunch, dinner: cut the strip and hand it over),
             then the kit tokens on their own sheets (lib/events/tokens.ts tokenSheetLayout). */}
         {what === "tokens" &&
@@ -219,7 +281,7 @@ const taka = (n: number) => (n === 0 ? "৳0" : formatTaka(n));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The committee's register of entries: one row per registration, totals at the end. */
-function RegistrationList({ rows, title, offline, batch }: { rows: RegistrationListRow[]; title: string; offline: boolean; batch: number | null }) {
+function RegistrationList({ rows, title, offline, batch, note }: { rows: RegistrationListRow[]; title: string; offline: boolean; batch: number | null; note?: string }) {
   const people = rows.reduce((n, r) => n + r.headCount, 0);
   const fees = rows.reduce((n, r) => n + r.totalFee + r.donation, 0);
   const cash = rows.filter((r) => r.paymentMethod === "Cash").reduce((n, r) => n + r.totalFee + r.donation, 0);
@@ -234,6 +296,7 @@ function RegistrationList({ rows, title, offline, batch }: { rows: RegistrationL
             {batch ? ` · SSC ${batch}` : ""}
           </p>
           <p className="text-[11px] text-slate-600">{title} · প্রাক্তন সবুজিয়ান পরিষদ</p>
+          {note && <p className="text-[11px] font-semibold text-slate-700">{note.charAt(0).toUpperCase() + note.slice(1)}</p>}
         </div>
         <p className="text-[10px] text-slate-500 text-right">
           Printed {dhaka(new Date().toISOString())}

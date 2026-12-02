@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+
+- The printed **Entries list** (event → Print → Entries list) can be sorted (order entered, newest first, name, batch, amount) and filtered by payment type, door status (checked in or not) and a search for a name, mobile, slip, form number or TrxID. The printout says which filters were used, and picking a batch keeps them.
+
 ## [1.16.0] - 2026-12-01
 
 ### Added

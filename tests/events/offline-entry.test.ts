@@ -43,7 +43,7 @@ import { sendEmail } from "@/lib/email";
 import { slipsForEvent } from "@/lib/events/slips";
 import { slipNumber, tokensForPrint } from "@/lib/events/tokens";
 import { OFFLINE_SOURCE } from "@/lib/events/types";
-import { readOfflineNote, registrationListForPrint } from "@/lib/events/registration-list";
+import { readListOptions, readOfflineNote, registrationListForPrint } from "@/lib/events/registration-list";
 
 beforeEach(async () => {
   sms.sent = [];
@@ -254,5 +254,32 @@ describe("paper forms entered by the committee", () => {
     const all = await registrationListForPrint(event.id); // in the order entered
     expect(all.map((r) => r.photoUrl)).toEqual([null, "/api/media/avatars/abc/avatar.webp", null]);
     expect(readOfflineNote("paid online")).toEqual({ formNo: null, receiptNo: null, enteredBy: null });
+  });
+
+  it("the entries list sorts and filters by payment type, door status and a search", async () => {
+    const event = await jubilee();
+    const mk = async (name: string, batch: number, data: { paymentMethod: string; totalFee: number; status: "CONFIRMED" | "CHECKED_IN"; transactionId?: string }) => {
+      const m = await makeMember();
+      await prisma.alumniProfile.update({ where: { userId: m.id }, data: { fullName: name, sscBatch: batch, phone: `0171${String(batch).padStart(7, "0")}` } });
+      await prisma.eventRegistration.create({ data: { eventId: event.id, userId: m.id, headCount: 1, ...data } });
+    };
+    await mk("Rahim", 2005, { paymentMethod: "Cash", totalFee: 1500, status: "CONFIRMED" });
+    await mk("Akbar", 1999, { paymentMethod: "bKash", totalFee: 3000, status: "CHECKED_IN", transactionId: "BK123XYZ" });
+    await mk("karim", 2010, { paymentMethod: "Cash", totalFee: 2100, status: "CHECKED_IN" });
+    const names = async (opts: Parameters<typeof registrationListForPrint>[1]) => (await registrationListForPrint(event.id, opts)).map((r) => r.name);
+
+    expect(await names({})).toEqual(["Rahim", "Akbar", "karim"]);
+    expect(await names({ sort: "newest" })).toEqual(["karim", "Akbar", "Rahim"]);
+    expect(await names({ sort: "name" })).toEqual(["Akbar", "karim", "Rahim"]);
+    expect(await names({ sort: "batch" })).toEqual(["Akbar", "Rahim", "karim"]);
+    expect(await names({ sort: "amount" })).toEqual(["Akbar", "karim", "Rahim"]);
+    expect(await names({ paymentMethod: "Cash" })).toEqual(["Rahim", "karim"]);
+    expect(await names({ status: "CHECKED_IN", sort: "name" })).toEqual(["Akbar", "karim"]);
+    expect(await names({ q: "bk123" })).toEqual(["Akbar"]);
+    expect(await names({ q: "0002010" })).toEqual(["karim"]);
+
+    const read = (q: Record<string, string>) => readListOptions((k) => q[k] ?? "");
+    expect(read({ sort: "name", pay: "Nagad", status: "CHECKED_IN", q: "  rahim " })).toEqual({ sort: "name", paymentMethod: "Nagad", status: "CHECKED_IN", q: "rahim" });
+    expect(read({ sort: "constructor", pay: "Gold", status: "toString" })).toEqual({ sort: "entry", paymentMethod: null, status: null, q: null });
   });
 });
