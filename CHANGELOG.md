@@ -8,6 +8,12 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-02
+
+### Security
+
+- minimatch (used by the code checker) updated from 11.0.4 to 11.0.10, fixing CVE-2026-140008 (slow matching of long wildcard patterns), CVE-2026-140006 (`escape()` output) and CVE-2026-140007 (pattern cache memory growth), all from Hostinger's dependency scan.
+
 ## [1.17.0] - 2026-12-02
 
 ### Added
@@ -348,7 +354,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.0...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.1...HEAD
+[1.17.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.1...v1.16.0
 [1.15.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.15.0...v1.15.1
