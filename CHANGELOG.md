@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- The browser no longer blocks Cloudflare Web Analytics (its beacon script from `static.cloudflareinsights.com` and its reports to `cloudflareinsights.com`) or the Google Signals call (`stats.g.doubleclick.net`) made by the Google Analytics tool in Cloudflare Zaraz: both are now allowed in the Content Security Policy, which ends the console errors on every page.
+
 ## [1.17.2] - 2026-12-03
 
 ### Security

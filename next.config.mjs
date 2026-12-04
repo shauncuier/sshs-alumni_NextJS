@@ -104,7 +104,7 @@ const nextConfig = {
   },
   async headers() {
     const dev = process.env.NODE_ENV === "development";
-    // Google Analytics needs no host here: Cloudflare Zaraz serves its script from this
+    // Google Analytics needs no script host here: Cloudflare Zaraz serves its script from this
     // site's own address (/cdn-cgi/zaraz/) and sends visits to Google from Cloudflare.
     // Microsoft Clarity (components/shared/ClarityAnalytics.tsx): its tag script, the
     // recording uploads and Bing's pixel.
@@ -116,6 +116,11 @@ const nextConfig = {
     // Cloudflare Turnstile robot check on the public forms (components/shared/useTurnstile.tsx):
     // its script and the challenge frame.
     const turnstile = "https://challenges.cloudflare.com";
+    // Cloudflare Web Analytics: Cloudflare adds its beacon script to every page by itself,
+    // and the beacon reports to cloudflareinsights.com.
+    const cfInsights = { script: "https://static.cloudflareinsights.com", connect: "https://cloudflareinsights.com" };
+    // Google Signals in the Zaraz Google Analytics tool: the browser itself calls doubleclick.
+    const googleSignals = "https://stats.g.doubleclick.net";
     const contentSecurityPolicy = [
       "default-src 'self'",
       "base-uri 'self'",
@@ -124,7 +129,7 @@ const nextConfig = {
       "frame-ancestors 'self'",
       "form-action 'self'",
       // Next.js inlines its bootstrap scripts; without nonces 'unsafe-inline' is required.
-      `script-src 'self' 'unsafe-inline' ${clarity.script} ${turnstile}` + (dev ? " 'unsafe-eval'" : ""),
+      `script-src 'self' 'unsafe-inline' ${clarity.script} ${turnstile} ${cfInsights.script}` + (dev ? " 'unsafe-eval'" : ""),
       "style-src 'self' 'unsafe-inline'",
       // Initials avatars are inline data: SVGs (lib/avatar.ts).
       // The YouTube promo on /jubilee (components/shared/YouTubeEmbed.tsx): its thumbnail, then the player.
@@ -132,7 +137,7 @@ const nextConfig = {
       `frame-src 'self' https://www.youtube-nocookie.com ${turnstile}`,
       "font-src 'self' data:",
       // Live updates use same-origin Server-Sent Events; the dev server also needs its HMR socket.
-      `connect-src 'self' ${clarity.connect} ${turnstile}` + (dev ? " ws: wss:" : ""),
+      `connect-src 'self' ${clarity.connect} ${turnstile} ${cfInsights.connect} ${googleSignals}` + (dev ? " ws: wss:" : ""),
       "worker-src 'self' blob:",
       "manifest-src 'self'",
       ...(dev ? [] : ["upgrade-insecure-requests"]),
