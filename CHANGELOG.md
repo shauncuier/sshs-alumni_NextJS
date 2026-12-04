@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.4] - 2026-12-04
+
 ### Changed
 
 - A disabled account now disappears from every public page: the alumni directory and batch pages, the member's profile page (now "not found"), their photo (admins only), the mentor list and the job board. Nobody can send a mentorship request to them or apply to their jobs. Enabling the account brings everything back. The home page, feed, magazine and network already left disabled accounts out.
@@ -370,7 +372,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.3...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.4...HEAD
+[1.17.4]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.3...v1.17.4
 [1.17.3]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.0...v1.17.1
