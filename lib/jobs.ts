@@ -5,6 +5,7 @@ import { AppError } from "@/lib/app-error";
 import type { JobListing } from "@/lib/career-data";
 import { sendEmail } from "@/lib/email";
 import { can } from "@/lib/permissions";
+import { disabledUserIds, isUserDisabled } from "@/lib/members/disabled";
 import { initialsAvatar } from "@/lib/avatar";
 
 /**
@@ -77,7 +78,8 @@ export function toJobListing(job: Job & { _count?: { applications: number } }): 
 /** Approved jobs still taking applications, newest first. */
 export async function listOpenJobs(now = new Date()): Promise<JobListing[]> {
   const rows = await prisma.job.findMany({
-    where: { status: "APPROVED", deadline: { gte: now } },
+    // Jobs posted by a disabled account leave the public list.
+    where: { status: "APPROVED", deadline: { gte: now }, postedById: { notIn: await disabledUserIds() } },
     orderBy: { createdAt: "desc" },
     include: { _count: { select: { applications: true } } },
   });
@@ -87,6 +89,7 @@ export async function listOpenJobs(now = new Date()): Promise<JobListing[]> {
 /** An approved job (open or past its deadline), or null for anything not public. */
 export async function getPublicJob(id: string, now = new Date()): Promise<{ job: JobListing; open: boolean } | null> {
   const row = await prisma.job.findFirst({ where: { id, status: { in: ["APPROVED", "CLOSED"] } }, include: { _count: { select: { applications: true } } } });
+  if (row && (await isUserDisabled(row.postedById))) return null;
   return row ? { job: toJobListing(row), open: isOpen(row, now) } : null;
 }
 
@@ -167,7 +170,7 @@ export interface ApplicationInput {
 
 export async function applyToJob(jobId: string, input: ApplicationInput, applicantUserId: string | null, now = new Date()): Promise<{ application: JobApplication; job: Job }> {
   const job = await prisma.job.findUnique({ where: { id: jobId } });
-  if (!job || (job.status !== "APPROVED" && job.status !== "CLOSED")) throw new AppError("JOB_NOT_FOUND", 404, "This job is not available.");
+  if (!job || (job.status !== "APPROVED" && job.status !== "CLOSED") || (await isUserDisabled(job.postedById))) throw new AppError("JOB_NOT_FOUND", 404, "This job is not available.");
   if (!isOpen(job, now)) throw new AppError("JOB_CLOSED", 409, "This job is no longer taking applications.");
 
   const name = str(input.applicantName).slice(0, 120);

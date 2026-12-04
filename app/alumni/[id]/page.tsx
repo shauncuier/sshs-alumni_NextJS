@@ -36,6 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     where: {
       OR: [{ slug: id }, { id }, { userId: id }],
       verificationStatus: "VERIFIED",
+      user: { disabledAt: null },
     },
     select: { id: true, slug: true, fullName: true, profession: true, sscBatch: true },
   });
@@ -69,6 +70,7 @@ export default async function AlumniIndividualPage({ params }: Props) {
     where: {
       OR: [{ slug: id }, { id }, { userId: id }],
       verificationStatus: "VERIFIED",
+      user: { disabledAt: null },
     },
     select: {
       id: true,

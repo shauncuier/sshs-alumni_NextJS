@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email";
 import { can } from "@/lib/permissions";
 import { initialsAvatar } from "@/lib/avatar";
 import { PHOTO_PRIVACY_SELECT, shownAvatar } from "@/lib/members/photo-privacy";
+import { disabledUserIds, isUserDisabled } from "@/lib/members/disabled";
 
 /**
  * Alumni mentorship. Verified members apply to mentor; an admin approves them
@@ -64,7 +65,8 @@ export function toMentorProfile(m: Mentor & { _count?: { requests: number } }): 
 const acceptedCount = { _count: { select: { requests: { where: { status: "ACCEPTED" } } } } } as const;
 
 export async function listApprovedMentors(): Promise<MentorProfile[]> {
-  const rows = await prisma.mentor.findMany({ where: { status: "APPROVED" }, orderBy: { createdAt: "asc" }, include: acceptedCount });
+  // A disabled account's mentor card leaves the list (it comes back if the account is enabled).
+  const rows = await prisma.mentor.findMany({ where: { status: "APPROVED", userId: { notIn: await disabledUserIds() } }, orderBy: { createdAt: "asc" }, include: acceptedCount });
   // The photo comes from the member's profile as it is now (the copy taken when they
   // applied may be an old one); a hidden one (lib/members/photo-privacy.ts) shows as the
   // silhouette. No profile: initials, never the old copy.
@@ -221,7 +223,7 @@ export interface RequestInput {
 export async function createRequest(actor: Actor, input: RequestInput): Promise<{ request: MentorshipRequest; mentor: Mentor; emailed: boolean }> {
   const user = await requireVerified(actor, "request mentorship");
   const mentor = typeof input.mentorId === "string" ? await prisma.mentor.findUnique({ where: { id: input.mentorId } }) : null;
-  if (!mentor || mentor.status !== "APPROVED") throw new AppError("MENTOR_NOT_FOUND", 404, "This mentor is not available.");
+  if (!mentor || mentor.status !== "APPROVED" || (await isUserDisabled(mentor.userId))) throw new AppError("MENTOR_NOT_FOUND", 404, "This mentor is not available.");
   if (mentor.userId === actor.id) throw bad("You cannot request mentorship from yourself.");
   const topic = str(input.topic).slice(0, 200);
   if (!topic) throw bad("Please choose a topic.");

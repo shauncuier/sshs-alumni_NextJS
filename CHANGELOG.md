@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Changed
+
+- A disabled account now disappears from every public page: the alumni directory and batch pages, the member's profile page (now "not found"), their photo (admins only), the mentor list and the job board. Nobody can send a mentorship request to them or apply to their jobs. Enabling the account brings everything back. The home page, feed, magazine and network already left disabled accounts out.
+
 ## [1.17.3] - 2026-12-04
 
 ### Fixed

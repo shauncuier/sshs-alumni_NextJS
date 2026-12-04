@@ -20,6 +20,7 @@ export async function GET(
       where: {
         OR: [{ slug: id }, { id }, { userId: id }],
         verificationStatus: "VERIFIED",
+        user: { disabledAt: null },
       },
       select: {
         id: true,

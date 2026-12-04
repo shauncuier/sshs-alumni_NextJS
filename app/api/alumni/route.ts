@@ -57,6 +57,8 @@ export async function GET(req: Request) {
 
     const filters: Prisma.AlumniProfileWhereInput[] = [
       { verificationStatus: "VERIFIED" },
+      // Disabled accounts leave the directory and the batch pages.
+      { user: { disabledAt: null } },
     ];
     if (batch && batch !== "all" && !Number.isNaN(parseInt(batch, 10))) {
       filters.push({ sscBatch: parseInt(batch, 10) });

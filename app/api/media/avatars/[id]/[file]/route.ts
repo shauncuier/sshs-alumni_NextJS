@@ -14,7 +14,7 @@ const notFound = () => NextResponse.json({ error: "Not found." }, { status: 404 
  * id is an unguessable random value) unless its member hides it (lib/members/photo-privacy.ts):
  * then only she and admins get it, so an address copied earlier stops working. A folder no
  * profile uses any more (a replaced photo, or one moved when it was hidden) is for admins
- * only. The print master is for admins only.
+ * only, and so is a disabled account's photo. The print master is for admins only.
  */
 // Smaller copies for lists and headers (lib/avatar.ts avatarAt); made on first request.
 const SIZES = new Set([96, 192]);
@@ -48,9 +48,10 @@ export async function GET(req: Request, { params }: Params) {
     headers["Content-Type"] = "image/webp";
     const owner = await prisma.alumniProfile.findFirst({
       where: { avatarUrl: { startsWith: `/api/media/avatars/${id}/` } },
-      select: PHOTO_PRIVACY_SELECT,
+      select: { ...PHOTO_PRIVACY_SELECT, user: { select: { disabledAt: true } } },
     });
-    if (!owner) {
+    // A disabled account's photo is for admins only, like a folder no profile uses.
+    if (!owner || owner.user.disabledAt) {
       const me = await getSessionUser();
       if (!me || !isAdminRole(me.role)) return notFound();
       headers["Cache-Control"] = "private, no-store";
