@@ -36,7 +36,7 @@
   a { color: inherit; }
   a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
 
-  header, main, footer { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
+  header, main, .foot { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
 
   header { display: flex; align-items: center; gap: .75rem; padding-top: 1.5rem; }
   header img { width: 44px; height: 44px; border-radius: 12px; background: #fff; padding: 3px; }
@@ -105,8 +105,9 @@
   }
   @media (min-width: 40rem) { .groups { grid-template-columns: repeat(8, minmax(0, 4.25rem)); } }
   .groups li {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     aspect-ratio: 1;
     border-radius: 14px;
     background: var(--green-800);
@@ -132,18 +133,28 @@
   .meanwhile a { color: var(--amber); font-weight: 600; text-underline-offset: 3px; }
 
   footer {
-    padding-top: 1.25rem;
-    padding-bottom: 1.5rem;
     border-top: 1px solid var(--green-800);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: .5rem 1.5rem;
+    background: #041f17;
     color: var(--mist-dim);
     font-size: .85rem;
+    line-height: 1.5;
   }
-  footer a { text-underline-offset: 3px; }
-  footer .credit { color: #6fd3a3; }
+  .foot {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    padding-top: 1.25rem;
+    padding-bottom: 1.5rem;
+  }
+  @media (min-width: 40rem) {
+    .foot { flex-direction: row; align-items: center; justify-content: space-between; }
+  }
+  .foot p { margin: 0; }
+  .foot .org { color: var(--mist); font-weight: 600; }
+  .foot a { color: var(--mist-dim); text-decoration: none; }
+  .foot a:hover { color: var(--mist); text-decoration: underline; text-underline-offset: 3px; }
+  .foot .credit { color: var(--amber); font-weight: 600; }
+  .foot .credit:hover { color: var(--amber); }
 </style>
 </head>
 <body>
@@ -196,9 +207,13 @@
 </main>
 
 <footer>
-  <span>© প্রাক্তন সবুজিয়ান পরিষদ</span>
-  <a href="https://www.exsabujian.org/">www.exsabujian.org</a>
-  <span lang="en">Designed &amp; developed by <a href="https://3s-soft.com" target="_blank" rel="noopener noreferrer" class="credit">3s-Soft</a></span>
+  <div class="foot">
+    <div>
+      <p class="org">© প্রাক্তন সবুজিয়ান পরিষদ</p>
+      <p><a href="https://www.exsabujian.org/">www.exsabujian.org</a></p>
+    </div>
+    <p lang="en">Designed &amp; developed by <a href="https://3s-soft.com" target="_blank" rel="noopener noreferrer" class="credit">3s-Soft</a></p>
+  </div>
 </footer>
 </body>
 </html>
