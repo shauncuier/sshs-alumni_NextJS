@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.3] - 2026-12-04
+
 ### Fixed
 
 - The browser no longer blocks Cloudflare Web Analytics (its beacon script from `static.cloudflareinsights.com` and its reports to `cloudflareinsights.com`) or the Google Signals call (`stats.g.doubleclick.net`) made by the Google Analytics tool in Cloudflare Zaraz: both are now allowed in the Content Security Policy, which ends the console errors on every page.
@@ -364,7 +366,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.2...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.3...HEAD
+[1.17.3]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.16.0...v1.17.0
