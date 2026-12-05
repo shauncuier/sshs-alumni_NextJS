@@ -46,7 +46,8 @@ function send_sms(array $numbers, string $message): int
         }
     }
     $to = array_keys($to);
-    if (!$to || $mode === 'off') {
+    $key = (string) ($cfg['api_key'] ?? '');
+    if (!$to || $mode === 'off' || ($mode === 'live' && ($key === '' || str_starts_with($key, 'PASTE')))) {
         return 0;
     }
 
