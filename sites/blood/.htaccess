@@ -1,13 +1,20 @@
-# blood.exsabujian.org: a static coming-soon page (source: sites/blood in the repository).
+# blood.exsabujian.org: plain PHP blood donor app (source: sites/blood in the repository).
 # Stops the main site's rewrite rules in public_html/.htaccess from applying here.
 RewriteEngine On
 
+DirectoryIndex index.php
+Options -Indexes
+
+# Only the pages and public assets are reachable.
+RewriteRule ^(lib|private|sql)(/|$) - [F,L]
+RewriteRule ^config\.sample\.php$ - [F,L]
+RewriteRule (^|/)\.(?!well-known/) - [F,L]
+RewriteRule ^index\.html$ / [R=301,L]
+
 <IfModule mod_headers.c>
-  Header always set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  Header always set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
   Header always set X-Content-Type-Options "nosniff"
-  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Referrer-Policy "no-referrer"
   Header always set X-Frame-Options "DENY"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 </IfModule>
-
-Options -Indexes
