@@ -14,6 +14,32 @@ declare(strict_types=1);
  *   last_donated (Y-m-d or null), available, confirmed, opted_out, token_version, member_id, id
  */
 
+/**
+ * Member database settings: the members_db array, or a STANDBY_DATABASE_URL
+ * ("mysql://user:pass@host:4000/sshs_standby", as TiDB Cloud shows it) in the private config.
+ */
+function members_db_config(): ?array
+{
+    $cfg = config();
+    if (!empty($cfg['members_db'])) {
+        return $cfg['members_db'];
+    }
+    $url = trim((string) ($cfg['STANDBY_DATABASE_URL'] ?? ''));
+    $u = $url !== '' ? parse_url($url) : false;
+    if (!$u || !isset($u['host'], $u['user'], $u['pass'])) {
+        return null;
+    }
+    return [
+        'host' => $u['host'],
+        'port' => (int) ($u['port'] ?? 4000),
+        'name' => ltrim((string) ($u['path'] ?? ''), '/') ?: 'sshs_standby',
+        'user' => urldecode($u['user']),
+        'pass' => urldecode($u['pass']),
+        'tls' => str_contains($u['host'], 'tidbcloud.com') || str_contains((string) ($u['query'] ?? ''), 'ssl'),
+        'cache_minutes' => 10,
+    ];
+}
+
 /** The member database (TiDB standby copy), or null when it is not configured or down. */
 function members_db(): ?PDO
 {
@@ -21,7 +47,7 @@ function members_db(): ?PDO
     if ($pdo !== false) {
         return $pdo;
     }
-    $c = config()['members_db'] ?? null;
+    $c = members_db_config();
     if (!$c || ($c['pass'] ?? '') === '' || str_starts_with((string) $c['pass'], 'PASTE')) {
         return $pdo = null;
     }
@@ -67,7 +93,7 @@ function private_dir(): string
 function member_rows(): array
 {
     $file = private_dir() . '/members-cache.json';
-    $ttl = 60 * (int) (config()['members_db']['cache_minutes'] ?? 10);
+    $ttl = 60 * (int) (members_db_config()['cache_minutes'] ?? 10);
     $cached = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
     if (is_array($cached) && time() - (int) ($cached['at'] ?? 0) < $ttl) {
         return $cached['rows'];
