@@ -19,7 +19,10 @@ if ($toKey !== '') {
     }
 }
 
-$v = ['blood_group' => $target['group'] ?? '', 'units' => '1', 'hospital' => '', 'district' => $target['district'] ?? DEFAULT_DISTRICT,
+// Prefill from the donor list (?group=A%2B&district=dhaka) so the seeker doesn't choose twice.
+$getGroup = in_array($_GET['group'] ?? '', BLOOD_GROUPS, true) ? $_GET['group'] : '';
+$getDistrict = isset(district_list()[$_GET['district'] ?? '']) ? $_GET['district'] : '';
+$v = ['blood_group' => $getGroup, 'units' => '1', 'hospital' => '', 'district' => $getDistrict ?: ($target['district'] ?? DEFAULT_DISTRICT),
     'needed_by' => today()->format('Y-m-d'), 'contact_name' => '', 'contact_phone' => '', 'note' => ''];
 $errors = [];
 $maxDate = today()->modify('+60 days');
@@ -162,8 +165,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-layout_head('রক্তের অনুরোধ', 'রক্ত দরকার? প্রাক্তন সবুজিয়ান রক্তদাতাদের কাছে অনুরোধ পাঠান। Request blood from alumni donors.');
-?>
+layout_head('রক্তের অনুরোধ', 'রক্ত দরকার? প্রাক্তন সবুজিয়ান রক্তদাতাদের কাছে অনুরোধ পাঠান। Request blood from alumni donors.', 'request');
+if (!empty($_GET['done']) && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>
+<main class="page">
+  <section class="card done" aria-labelledby="h">
+    <h1 id="h">পাঠানো হয়েছে</h1>
+    <p class="sub" lang="en">Sent</p>
+    <p>ফোন কাছে রাখুন, দাতা যেকোনো সময় ফোন করতে পারেন। অনেকক্ষণ কেউ ফোন না করলে তালিকা থেকে আরেকজনকে অনুরোধ পাঠান।</p>
+    <p class="sub" lang="en">Keep your phone close: a donor may call any time. If nobody calls for a while, ask another donor from the list.</p>
+    <div class="actions">
+      <a class="btn btn-blood" href="donors.php">আরেকজন দাতা খুঁজুন<small lang="en">Find another donor</small></a>
+      <a class="btn btn-ghost" href="./">হোম<small lang="en">Home</small></a>
+    </div>
+  </section>
+</main>
+<?php layout_foot(); exit; endif; ?>
 <main class="page">
   <section class="card" aria-labelledby="h">
     <h1 id="h">রক্তের অনুরোধ</h1>
@@ -178,8 +194,8 @@ layout_head('রক্তের অনুরোধ', 'রক্ত দরকা�
         </div>
       </div>
     <?php else: ?>
-      <p>ফর্ম জমা দিলেই ওই জেলার মানানসই, প্রস্তুত দাতারা এসএমএস ও ইমেইল পাবেন। দাতারা আপনার দেওয়া নম্বরে সরাসরি ফোন করবেন। নির্দিষ্ট কাউকে পাঠাতে <a href="donors.php">দাতা তালিকা</a> থেকে বেছে নিন।</p>
-      <p class="sub" lang="en">Matching, ready donors in the district get an SMS and email right away and call the number you give. To ask one person, pick them from the <a href="donors.php">donor list</a>.</p>
+      <p>জেলার সব মানানসই দাতা এসএমএস পাবেন এবং আপনাকে ফোন করবেন। একজনকে চাইলে <a href="donors.php">তালিকা থেকে বেছে নিন</a>।</p>
+      <p class="sub" lang="en">Every matching donor in the district gets an SMS and calls you. To ask one person, <a href="donors.php">pick from the list</a>.</p>
     <?php endif; ?>
     <?php if ($targetGone && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>
       <p class="alert alert-info">এই দাতা এখন অনুরোধ নিচ্ছেন না। ফর্মটি জেলার সব মানানসই দাতার কাছে যাবে। <span lang="en">This donor is not taking requests now; the form goes to every matching donor instead.</span></p>
@@ -189,14 +205,7 @@ layout_head('রক্তের অনুরোধ', 'রক্ত দরকা�
     <form class="stack" method="post" action="request.php" novalidate>
       <?= csrf_field() ?><?= honeypot_field() ?>
       <?php if ($target): ?><input type="hidden" name="to" value="<?= e($target['key']) ?>"><?php endif; ?>
-      <div class="row2">
-        <label class="field">রোগীর রক্তের গ্রুপ <small lang="en">Patient's blood group</small>
-          <select name="blood_group" required><?= group_options($v['blood_group']) ?></select>
-        </label>
-        <label class="field">কত ব্যাগ <small lang="en">Bags needed</small>
-          <input type="number" name="units" value="<?= e($v['units']) ?>" min="1" max="10" inputmode="numeric" required>
-        </label>
-      </div>
+      <?= group_chips('blood_group', $v['blood_group'], 'রোগীর রক্তের গ্রুপ', "Patient's blood group") ?>
       <label class="field">হাসপাতাল ও ঠিকানা <small lang="en">Hospital and address</small>
         <input type="text" name="hospital" value="<?= e($v['hospital']) ?>" maxlength="150" placeholder="চট্টগ্রাম মেডিকেল কলেজ হাসপাতাল, ওয়ার্ড ১৩" required>
       </label>
@@ -216,9 +225,15 @@ layout_head('রক্তের অনুরোধ', 'রক্ত দরকা�
           <input type="tel" name="contact_phone" value="<?= e($v['contact_phone']) ?>" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="01712345678" required>
         </label>
       </div>
-      <label class="field">আরও কিছু <small>ঐচ্ছিক: রোগের ধরন, কোন সময়ে লাগবে · <span lang="en">Optional note</span></small>
-        <textarea name="note" maxlength="500"><?= e($v['note']) ?></textarea>
+      <label class="field field-short">কত ব্যাগ <small lang="en">Bags needed</small>
+        <input type="number" name="units" value="<?= e($v['units']) ?>" min="1" max="10" inputmode="numeric" required>
       </label>
+      <details class="more"<?= $v['note'] !== '' ? ' open' : '' ?>>
+        <summary>আরও কিছু জানাতে চান? <span class="hint" lang="en">Add a note (optional)</span></summary>
+        <label class="field">বিস্তারিত <small>রোগের ধরন, কোন সময়ে লাগবে · <span lang="en">Note</span></small>
+          <textarea name="note" maxlength="500"><?= e($v['note']) ?></textarea>
+        </label>
+      </details>
       <label class="check"><input type="checkbox" name="consent" value="1"<?= !empty($_POST['consent']) ? ' checked' : '' ?>>
         <span>এই অনুরোধ সত্য। আমার নাম ও নম্বর <?= $target ? 'এই দাতাকে' : 'মানানসই দাতাদের' ?> এসএমএস ও ইমেইলে পাঠাতে সম্মতি দিচ্ছি। <span class="hint" lang="en">This request is genuine; share my name and number with <?= $target ? 'this donor' : 'matching donors' ?> by SMS and email.</span></span>
       </label>

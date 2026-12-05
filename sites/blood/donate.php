@@ -99,18 +99,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-layout_head('রক্তদাতা হোন', 'প্রাক্তন সবুজিয়ান পরিষদের রক্তদাতা তালিকায় নাম লেখান। Sign up as a blood donor.');
-?>
+layout_head('রক্তদাতা হোন', 'প্রাক্তন সবুজিয়ান পরিষদের রক্তদাতা তালিকায় নাম লেখান। Sign up as a blood donor.', 'donate');
+if (!empty($_GET['sent']) && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>
+<main class="page">
+  <section class="card done" aria-labelledby="h">
+    <h1 id="h">ইমেইল দেখুন</h1>
+    <p class="sub" lang="en">Check your email</p>
+    <p>ইমেইলের লিংকে চাপলেই নিবন্ধন শেষ। কয়েক মিনিটেও না এলে স্প্যাম ফোল্ডার দেখুন, তারপর আবার ফর্ম জমা দিন।</p>
+    <p class="sub" lang="en">Open the link in the email to finish. Nothing after a few minutes? Check spam, then submit the form again.</p>
+    <div class="actions">
+      <a class="btn btn-ghost" href="donate.php">আবার ফর্ম<small lang="en">Form again</small></a>
+      <a class="btn btn-ghost" href="./">হোম<small lang="en">Home</small></a>
+    </div>
+  </section>
+</main>
+<?php layout_foot(); exit; endif; ?>
 <main class="page">
   <section class="card" aria-labelledby="h">
     <h1 id="h">রক্তদাতা হোন</h1>
     <p class="sub" lang="en">Become a donor</p>
     <p>রক্ত দরকার হলে আপনার জেলার মানানসই অনুরোধ আপনার মোবাইলে এসএমএস ও ইমেইলে আসবে। আপনার ফোন নম্বর কাউকে দেখানো হবে না: অনুরোধকারীর নম্বর আপনি পাবেন, আপনি ঠিক করবেন ফোন করবেন কি না।</p>
     <p class="sub" lang="en">Requests that match you in your district come by SMS and email. Your number is never shown; you get the seeker's number and decide whether to call.</p>
+    <p class="alert alert-info">পরিষদের সদস্য? প্রোফাইলে রক্তের গ্রুপ আর ফোন থাকলে আপনি আগেই তালিকায় আছেন, আবার নাম লেখাতে হবে না। বিরতি নিতে <a href="link.php">নিজের লিংক নিন</a>। <span lang="en">Alumni members with a blood group in their profile are listed already; <a href="link.php">get your link</a> to pause.</span></p>
 
-    <?php if (!empty($_GET['sent']) && !$errors): ?>
-      <p class="alert alert-info">ইমেইল না পেলে কয়েক মিনিট পরে আবার এই ফর্ম জমা দিন। <span lang="en">No email? Submit the form again in a few minutes.</span></p>
-    <?php endif; ?>
     <?= form_errors($errors) ?>
 
     <form class="stack" method="post" action="donate.php" novalidate>
@@ -118,14 +129,10 @@ layout_head('রক্তদাতা হোন', 'প্রাক্তন স�
       <label class="field">পুরো নাম <small lang="en">Full name</small>
         <input type="text" name="name" value="<?= e($v['name']) ?>" maxlength="100" autocomplete="name" required>
       </label>
-      <div class="row2">
-        <label class="field">এসএসসি ব্যাচ (সাল) <small lang="en">SSC batch year</small>
-          <input type="number" name="batch" value="<?= e($v['batch']) ?>" min="1960" max="<?= $thisYear + 6 ?>" inputmode="numeric" placeholder="2012" required>
-        </label>
-        <label class="field">রক্তের গ্রুপ <small lang="en">Blood group</small>
-          <select name="blood_group" required><?= group_options($v['blood_group']) ?></select>
-        </label>
-      </div>
+      <label class="field field-short">এসএসসি ব্যাচ (সাল) <small lang="en">SSC batch year</small>
+        <input type="number" name="batch" value="<?= e($v['batch']) ?>" min="1960" max="<?= $thisYear + 6 ?>" inputmode="numeric" placeholder="2012" required>
+      </label>
+      <?= group_chips('blood_group', $v['blood_group'], 'আপনার রক্তের গ্রুপ', 'Your blood group') ?>
       <div class="row2">
         <label class="field">জেলা <small lang="en">District you live in</small>
           <select name="district" required><?= district_options($v['district']) ?></select>

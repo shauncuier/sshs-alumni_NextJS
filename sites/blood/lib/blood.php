@@ -133,6 +133,19 @@ function group_options(string $selected): string
     return $html;
 }
 
+/**
+ * Blood group as eight tap targets (radio buttons styled as chips): one tap, no dropdown.
+ */
+function group_chips(string $name, string $selected, string $legend, string $legendEn): string
+{
+    $html = '<fieldset class="chips"><legend>' . e($legend) . ' <small lang="en">' . e($legendEn) . '</small></legend><div class="chip-row">';
+    foreach (BLOOD_GROUPS as $g) {
+        $html .= '<label><input type="radio" name="' . e($name) . '" value="' . e($g) . '"' . ($g === $selected ? ' checked' : '') . ' required>'
+            . '<span class="lat">' . e(group_label($g)) . '</span></label>';
+    }
+    return $html . '</div></fieldset>';
+}
+
 /** Bangla digits to ASCII. */
 function ascii_digits(string $s): string
 {

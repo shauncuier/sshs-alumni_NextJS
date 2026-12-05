@@ -221,8 +221,12 @@ function form_errors(array $errors): string
     return $html . '</ul></div>';
 }
 
-function layout_head(string $title, string $description = ''): void
+/**
+ * Page top. $active marks the current section in both navs: 'find', 'request', 'donate' or ''.
+ */
+function layout_head(string $title, string $description = '', string $active = ''): void
 {
+    $cur = fn (string $k) => $k === $active ? ' aria-current="page"' : '';
     $flash = take_flash();
     $full = $title === '' ? 'রক্তদাতা | প্রাক্তন সবুজিয়ান পরিষদ' : $title . ' | রক্তদাতা, প্রাক্তন সবুজিয়ান পরিষদ';
     ?>
@@ -236,17 +240,22 @@ function layout_head(string $title, string $description = ''): void
 <meta name="theme-color" content="#06281e">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./"><img src="logo.png" alt="" width="44" height="44"><span>প্রাক্তন সবুজিয়ান পরিষদ<small>রক্তদাতা · Blood donors</small></span></a>
-  <nav aria-label="Main">
-    <a href="donors.php">দাতা খুঁজুন<small lang="en">Find donor</small></a>
-    <a href="donate.php">দাতা হোন<small lang="en">Donate</small></a>
-    <a href="request.php" class="nav-need">রক্ত দরকার<small lang="en">Need blood</small></a>
+  <nav class="topnav" aria-label="Main">
+    <a href="donors.php"<?= $cur('find') ?>>দাতা খুঁজুন<small lang="en">Find donor</small></a>
+    <a href="donate.php"<?= $cur('donate') ?>>দাতা হোন<small lang="en">Donate</small></a>
+    <a href="request.php" class="nav-need"<?= $cur('request') ?>>রক্ত দরকার<small lang="en">Need blood</small></a>
   </nav>
 </header>
+<nav class="tabbar" aria-label="Main (phone)">
+  <a href="donors.php"<?= $cur('find') ?>><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>দাতা খুঁজুন</a>
+  <a href="request.php" class="tab-need"<?= $cur('request') ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8S5 10.6 5 15a7 7 0 0 0 14 0c0-4.4-7-12.2-7-12.2Z"/><path d="M12 11.5v7M8.5 15h7"/></svg>রক্ত দরকার</a>
+  <a href="donate.php"<?= $cur('donate') ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.5c0 5.8-8 10.4-8 10.4Z"/></svg>দাতা হোন</a>
+</nav>
 <?php if ($flash !== null): ?>
 <div class="wrap"><div class="alert alert-ok" role="status"><?= $flash /* trusted HTML built by the app */ ?></div></div>
 <?php endif;

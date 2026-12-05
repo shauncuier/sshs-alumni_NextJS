@@ -13,13 +13,16 @@ $group = (string) ($_GET['group'] ?? '');
 $group = in_array($group, BLOOD_GROUPS, true) ? $group : '';
 $district = (string) ($_GET['district'] ?? '');
 $district = isset(district_list()[$district]) ? $district : '';
+$q = trim(mb_substr((string) ($_GET['q'] ?? ''), 0, 60));
 $page = max(1, (int) ($_GET['page'] ?? 1));
 
 $groups = $group !== '' ? compatible_donor_groups($group) : BLOOD_GROUPS;
 $list = array_values(array_filter(all_donors(), fn ($d) =>
     $d['confirmed'] && $d['available'] && !$d['opted_out']
     && in_array($d['group'], $groups, true)
-    && ($district === '' || $d['district'] === $district)));
+    && ($district === '' || $d['district'] === $district)
+    && ($q === '' || (string) $d['batch'] === ascii_digits($q)
+        || str_contains(mb_strtolower($d['name'] . ' ' . $d['name_bn']), mb_strtolower($q)))));
 
 // Ready donors first, then same group as the patient, then by batch.
 usort($list, fn ($a, $b) =>
@@ -32,38 +35,48 @@ $pages = max(1, (int) ceil($total / PER_PAGE));
 $page = min($page, $pages);
 $shown = array_slice($list, ($page - 1) * PER_PAGE, PER_PAGE);
 
-$query = fn (int $p) => 'donors.php?' . http_build_query(array_filter(['group' => $group, 'district' => $district, 'page' => $p > 1 ? $p : null]));
+$query = fn (int $p) => 'donors.php?' . http_build_query(array_filter(['group' => $group, 'district' => $district, 'q' => $q, 'page' => $p > 1 ? $p : null]));
+$groupLink = fn (string $g) => 'donors.php?' . http_build_query(array_filter(['group' => $g, 'district' => $district, 'q' => $q]));
 
-layout_head('রক্তদাতা খুঁজুন', 'প্রাক্তন সবুজিয়ান রক্তদাতাদের তালিকা। গ্রুপ ও জেলা বেছে নিন, সরাসরি একজনকে অনুরোধ পাঠান। Find an alumni blood donor.');
+layout_head('রক্তদাতা খুঁজুন', 'প্রাক্তন সবুজিয়ান রক্তদাতাদের তালিকা। গ্রুপ ও জেলা বেছে নিন, সরাসরি একজনকে অনুরোধ পাঠান। Find an alumni blood donor.', 'find');
 ?>
 <main class="page page-wide">
   <section class="card" aria-labelledby="h">
     <h1 id="h">রক্তদাতা খুঁজুন</h1>
     <p class="sub" lang="en">Find a donor</p>
-    <p>রোগীর গ্রুপ আর জেলা বেছে নিন। পছন্দের দাতাকে "অনুরোধ পাঠান" চাপলে শুধু তিনিই এসএমএস ও ইমেইল পাবেন, দিতে পারলে আপনাকে ফোন করবেন। দাতার ফোন নম্বর দেখানো হয় না।</p>
-    <p class="sub" lang="en">Pick the patient's group and district. "Send request" goes to that donor only, by SMS and email; they call you if they can give. Donor numbers are never shown.</p>
 
+    <nav class="group-tabs" aria-label="রোগীর গ্রুপ (Patient's group)">
+      <a href="<?= e($groupLink('')) ?>"<?= $group === '' ? ' aria-current="true"' : '' ?>>সব</a>
+      <?php foreach (BLOOD_GROUPS as $g): ?>
+      <a class="lat" href="<?= e($groupLink($g)) ?>"<?= $g === $group ? ' aria-current="true"' : '' ?>><?= e(group_label($g)) ?></a>
+      <?php endforeach; ?>
+    </nav>
+    <p class="hint"><?php if ($group !== ''): ?><span class="lat"><?= e(group_label($group)) ?></span> রোগী নিতে পারেন <span class="lat"><?= e(implode(', ', array_map('group_label', $groups))) ?></span> গ্রুপের রক্ত। <span lang="en">Groups this patient can receive.</span><?php else: ?>ওপরে রোগীর গ্রুপে চাপুন, যাঁরা দিতে পারবেন শুধু তাঁরা দেখাবেন। <span lang="en">Tap the patient's group to see who can give.</span><?php endif; ?></p>
+
+    <details class="more filter-box"<?= $district !== '' || $q !== '' ? ' open' : '' ?>>
+      <summary>জেলা, নাম বা ব্যাচ দিয়ে খুঁজুন<?= $district !== '' ? ': ' . e(district_list()[$district][0]) : '' ?><?= $q !== '' ? ' · “' . e($q) . '”' : '' ?> <span class="hint" lang="en">Filter</span></summary>
     <form class="filters" method="get" action="donors.php">
-      <label class="field">রোগীর গ্রুপ <small lang="en">Patient's group</small>
-        <select name="group">
-          <option value="">সব গ্রুপ / All groups</option>
-          <?php foreach (BLOOD_GROUPS as $g): ?>
-          <option value="<?= e($g) ?>"<?= $g === $group ? ' selected' : '' ?>><?= e(group_label($g)) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </label>
+      <?php if ($group !== ''): ?><input type="hidden" name="group" value="<?= e($group) ?>"><?php endif; ?>
       <label class="field">জেলা <small lang="en">District</small>
         <select name="district">
           <option value="">সব জেলা / All districts</option>
           <?= district_options($district) ?>
         </select>
       </label>
+      <label class="field">নাম বা ব্যাচ <small lang="en">Name or batch</small>
+        <input type="search" name="q" value="<?= e($q) ?>" maxlength="60" placeholder="2013" autocomplete="off">
+      </label>
       <div><button class="btn" type="submit">খুঁজুন<small lang="en">Search</small></button></div>
     </form>
-    <?php if ($group !== ''): ?>
-      <p class="hint"><span class="lat"><?= e(group_label($group)) ?></span> রোগী যাঁদের রক্ত নিতে পারেন: <span class="lat"><?= e(implode(', ', array_map('group_label', $groups))) ?></span> · <span lang="en">groups this patient can receive</span></p>
-    <?php endif; ?>
+    </details>
   </section>
+
+  <?php if ($group !== '' && $ready > 0): ?>
+  <a class="send-all" href="request.php?<?= e(http_build_query(['group' => $group, 'district' => $district ?: DEFAULT_DISTRICT])) ?>">
+    <span><b>সবাইকে একসাথে অনুরোধ পাঠান</b> <span lang="en">Send one request to every ready donor<?= $district !== '' ? ' in this district' : '' ?></span></span>
+    <span class="go" aria-hidden="true">›</span>
+  </a>
+  <?php endif; ?>
 
   <section class="card" aria-labelledby="h2">
     <h2 class="section" id="h2"><span class="lat"><?= $total ?></span> জন দাতা, <span class="lat"><?= $ready ?></span> জন এখন দিতে পারবেন <span class="hint" lang="en"><?= $total ?> donors, <?= $ready ?> ready now</span></h2>
