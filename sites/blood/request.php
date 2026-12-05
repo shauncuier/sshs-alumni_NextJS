@@ -2,7 +2,25 @@
 declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
 
-$v = ['blood_group' => '', 'units' => '1', 'hospital' => '', 'district' => DEFAULT_DISTRICT, 'needed_by' => today()->format('Y-m-d'), 'contact_name' => '', 'contact_phone' => '', 'note' => ''];
+/*
+ * A blood request goes either to every ready, compatible donor in the hospital's district,
+ * or (from the donor list, ?to=<key>) to one chosen donor only. Donor phones never reach the page:
+ * the seeker's number goes to the donor by SMS and email, and the donor calls.
+ */
+
+$toKey = (string) ($_GET['to'] ?? $_POST['to'] ?? '');
+$target = null;
+$targetGone = false;
+if ($toKey !== '') {
+    $target = find_donor($toKey);
+    if (!$target || !donor_ready($target)) {
+        $target = null;
+        $targetGone = true;
+    }
+}
+
+$v = ['blood_group' => $target['group'] ?? '', 'units' => '1', 'hospital' => '', 'district' => $target['district'] ?? DEFAULT_DISTRICT,
+    'needed_by' => today()->format('Y-m-d'), 'contact_name' => '', 'contact_phone' => '', 'note' => ''];
 $errors = [];
 $maxDate = today()->modify('+60 days');
 
@@ -17,8 +35,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v['contact_phone'] = post_str('contact_phone', 20);
     $v['note'] = post_str('note', 500);
 
+    if ($targetGone) {
+        $errors[] = 'এই দাতা এখন অনুরোধ নিচ্ছেন না। নিচের ফর্মটি জেলার সব মানানসই দাতার কাছে যাবে। / This donor is not taking requests now; the form below goes to every matching donor instead.';
+    }
     if (!in_array($v['blood_group'], BLOOD_GROUPS, true)) {
         $errors[] = 'রোগীর রক্তের গ্রুপ বেছে নিন / Choose the patient\'s blood group.';
+    } elseif ($target && !in_array($target['group'], compatible_donor_groups($v['blood_group']), true)) {
+        $errors[] = 'এই দাতার গ্রুপ (' . $target['group'] . ') রোগীর গ্রুপের (' . $v['blood_group'] . ') সঙ্গে মেলে না। / This donor\'s group cannot give to the patient\'s group.';
     }
     if (!preg_match('/^\d{1,2}$/', $v['units']) || (int) $v['units'] < 1 || (int) $v['units'] > 10) {
         $errors[] = 'কত ব্যাগ লাগবে লিখুন (১–১০) / Bags needed, 1 to 10.';
@@ -50,28 +73,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'আজ এই সংযোগ থেকে ৩টি অনুরোধ পাঠানো হয়েছে। জরুরি হলে info@exsabujian.org-এ লিখুন। / Three requests from this connection today already; email us if urgent.';
         } elseif (!rate_ok('req:all', 20, 3600)) {
             $errors[] = 'এই মুহূর্তে অনেক অনুরোধ আসছে, কিছুক্ষণ পরে চেষ্টা করুন বা info@exsabujian.org-এ লিখুন। / Too many requests right now; try again shortly or email us.';
+        } elseif ($target && !rate_ok('to:' . $target['key'], 2, 86400)) {
+            $errors[] = 'এই দাতা আজ ইতিমধ্যে দুটি অনুরোধ পেয়েছেন। অন্য দাতা বেছে নিন বা সবার কাছে পাঠান। / This donor already got two requests today; choose another or send to all.';
         }
     }
 
     if (!$errors) {
         $pdo = db();
         $pdo->prepare(
-            'INSERT INTO blood_requests (blood_group, units, hospital, district, needed_by, contact_name, contact_phone, note, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([$v['blood_group'], (int) $v['units'], $v['hospital'], $v['district'], $needed->format('Y-m-d'), $v['contact_name'], $phone, $v['note'], $ipHash]);
+            'INSERT INTO blood_requests (blood_group, units, hospital, district, needed_by, contact_name, contact_phone, note, target, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$v['blood_group'], (int) $v['units'], $v['hospital'], $v['district'], $needed->format('Y-m-d'), $v['contact_name'], $phone, $v['note'], $target['key'] ?? null, $ipHash]);
         $requestId = (int) $pdo->lastInsertId();
 
-        // Matching donors: confirmed, available, same district, compatible group, 120 days since last donation.
-        $groups = compatible_donor_groups($v['blood_group']);
-        $in = implode(',', array_fill(0, count($groups), '?'));
-        $stmt = $pdo->prepare(
-            "SELECT id, name, email, phone, blood_group, token_version FROM donors
-             WHERE verified_at IS NOT NULL AND available = 1 AND district = ? AND blood_group IN ($in)
-               AND (last_donated IS NULL OR last_donated <= CURDATE() - INTERVAL " . DONATION_GAP_DAYS . " DAY)
-             ORDER BY (blood_group = ?) DESC, RAND()
-             LIMIT " . MAX_NOTIFY
-        );
-        $stmt->execute(array_merge([$v['district']], $groups, [$v['blood_group']]));
-        $donors = $stmt->fetchAll();
+        // One chosen donor, or every ready compatible donor in the district (same group first).
+        $donors = $target ? [$target] : array_slice(matching_donors($v['blood_group'], $v['district']), 0, MAX_NOTIFY);
 
         $district = district_name($v['district']);
         $group = group_label($v['blood_group']);
@@ -97,13 +112,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mailer = new Mailer();
         $sent = 0;
         foreach ($donors as $d) {
-            $body = "প্রিয় {$d['name']},\n\n"
-                . "{$district} জেলায় {$group} রক্ত দরকার। আপনি দিতে পারলে নিচের নম্বরে সরাসরি ফোন করুন।\n"
-                . "Blood ({$group}) is needed in {$district}. If you can give, call the number below directly.\n\n"
-                . $details . "\n"
-                . "দিতে না পারলে কিছু করতে হবে না। রক্ত দিলে নিচের লিংকের পাতায় \"আজ রক্ত দিয়েছি\" চাপুন, তাহলে " . DONATION_GAP_DAYS . " দিন অনুরোধ আসবে না।\n"
-                . "If you can't, no reply is needed. If you donate, press \"I donated today\" on your page below to pause requests for " . DONATION_GAP_DAYS . " days."
-                . donor_mail_footer(manage_url($d));
+            if ($d['email'] === '') {
+                continue;
+            }
+            $intro = $target
+                ? "{$v['contact_name']} রক্তদাতা তালিকা থেকে আপনাকে বেছে নিয়ে সরাসরি এই অনুরোধ পাঠিয়েছেন। {$district} জেলায় {$group} রক্ত দরকার। দিতে পারলে নিচের নম্বরে ফোন করুন।\n"
+                    . "{$v['contact_name']} chose you from the donor list and sent this request to you only. Blood ({$group}) is needed in {$district}. If you can give, call the number below.\n\n"
+                : "{$district} জেলায় {$group} রক্ত দরকার। আপনি দিতে পারলে নিচের নম্বরে সরাসরি ফোন করুন।\n"
+                    . "Blood ({$group}) is needed in {$district}. If you can give, call the number below directly.\n\n";
+            $body = "প্রিয় {$d['name']},\n\n" . $intro . $details . "\n"
+                . "দিতে না পারলে কিছু করতে হবে না" . ($target ? ", তবে পারলে ফোন করে জানিয়ে দিন" : '') . "। রক্ত দিলে নিচের লিংকের পাতায় \"আজ রক্ত দিয়েছি\" চাপুন, তাহলে " . DONATION_GAP_DAYS . " দিন অনুরোধ আসবে না।\n"
+                . "If you can't, no reply is needed" . ($target ? ', though a quick call helps them look elsewhere' : '') . ". If you donate, press \"I donated today\" on your page below to pause requests for " . DONATION_GAP_DAYS . " days."
+                . donor_mail_footer_for($d);
             if ($mailer->send($d['email'], "জরুরি: {$group} রক্ত দরকার, {$district} / Blood needed", $body)) {
                 $sent++;
             }
@@ -111,12 +131,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $admin = config()['mail']['admin_to'] ?? '';
         if ($admin !== '') {
+            $who = $target ? "\nএকজন দাতাকে / To one donor: {$target['name']} ({$target['key']}, {$target['batch']}, {$target['group']})" : '';
             $mailer->send(
                 $admin,
                 "রক্তের অনুরোধ #{$requestId}: {$group}, {$district} (ইমেইল {$sent}, এসএমএস {$texted})",
-                "নতুন রক্তের অনুরোধ / New blood request #{$requestId}\n\n" . $details
+                "নতুন রক্তের অনুরোধ / New blood request #{$requestId}\n\n" . $details . $who
                 . "\nইমেইল / Donors emailed: {$sent}\nএসএমএস / Donors texted: {$texted}\nমানানসই দাতা / Matching donors: " . count($donors) . "\n\n"
-                . base_url() . '/admin.php'
+                . base_url() . '/admin.php?tab=requests'
             );
         }
         $mailer->close();
@@ -126,7 +147,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reached = max($sent, $texted);
         $how = $texted && $sent ? 'এসএমএস ও ইমেইল' : ($texted ? 'এসএমএস' : 'ইমেইল');
         $howEn = $texted && $sent ? 'SMS and email' : ($texted ? 'SMS' : 'email');
-        if ($reached > 0) {
+        if ($target && $reached > 0) {
+            flash('<p><b>অনুরোধ পাঠানো হয়েছে।</b> ' . e(donor_display_name($target)) . ' ' . $how . ' পেয়েছেন। দিতে পারলে তিনি <span class="lat">' . e($phone) . '</span> নম্বরে ফোন করবেন। পরিষদও একটি কপি পেয়েছে।</p>'
+                . '<p lang="en">Sent to ' . e($target['name']) . ' by ' . $howEn . '. If they can give, they will call ' . e($phone) . '. The association has a copy too.</p>'
+                . '<p><a href="donors.php?group=' . urlencode($v['blood_group']) . '&amp;district=' . urlencode($v['district']) . '">আরও দাতা দেখুন / See more donors</a></p>');
+        } elseif ($reached > 0) {
             flash('<p><b>অনুরোধ পাঠানো হয়েছে।</b> <span class="lat">' . $reached . '</span> জন মানানসই দাতাকে ' . $how . ' পাঠানো হয়েছে। যিনি দিতে পারবেন তিনি <span class="lat">' . e($phone) . '</span> নম্বরে ফোন করবেন। পরিষদও একটি কপি পেয়েছে।</p>'
                 . '<p lang="en">Request sent to ' . $reached . ' matching donors by ' . $howEn . '. Those who can give will call ' . e($phone) . '. The association has a copy too.</p>');
         } else {
@@ -143,12 +168,27 @@ layout_head('রক্তের অনুরোধ', 'রক্ত দরকা�
   <section class="card" aria-labelledby="h">
     <h1 id="h">রক্তের অনুরোধ</h1>
     <p class="sub" lang="en">Request blood</p>
-    <p>ফর্ম জমা দিলেই ওই জেলার মানানসই, প্রস্তুত দাতারা এসএমএস ও ইমেইল পাবেন। দাতারা আপনার দেওয়া নম্বরে সরাসরি ফোন করবেন।</p>
-    <p class="sub" lang="en">Matching, ready donors in the district get an SMS and email right away and call the number you give.</p>
+    <?php if ($target): ?>
+      <div class="to-donor">
+        <span class="badge" aria-hidden="true"><?= e($target['group']) ?></span>
+        <div>
+          <p><b>শুধু এই দাতার কাছে যাবে:</b> <?= e(donor_display_name($target)) ?></p>
+          <p class="hint">ব্যাচ <span class="lat"><?= (int) $target['batch'] ?></span> · <?= e(donor_place($target)) ?> · <span lang="en">Goes to this donor only, by SMS and email.</span></p>
+          <p class="hint"><a href="request.php">বরং জেলার সব মানানসই দাতার কাছে পাঠান / Send to all matching donors instead</a></p>
+        </div>
+      </div>
+    <?php else: ?>
+      <p>ফর্ম জমা দিলেই ওই জেলার মানানসই, প্রস্তুত দাতারা এসএমএস ও ইমেইল পাবেন। দাতারা আপনার দেওয়া নম্বরে সরাসরি ফোন করবেন। নির্দিষ্ট কাউকে পাঠাতে <a href="donors.php">দাতা তালিকা</a> থেকে বেছে নিন।</p>
+      <p class="sub" lang="en">Matching, ready donors in the district get an SMS and email right away and call the number you give. To ask one person, pick them from the <a href="donors.php">donor list</a>.</p>
+    <?php endif; ?>
+    <?php if ($targetGone && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>
+      <p class="alert alert-info">এই দাতা এখন অনুরোধ নিচ্ছেন না। ফর্মটি জেলার সব মানানসই দাতার কাছে যাবে। <span lang="en">This donor is not taking requests now; the form goes to every matching donor instead.</span></p>
+    <?php endif; ?>
     <?= form_errors($errors) ?>
 
     <form class="stack" method="post" action="request.php" novalidate>
       <?= csrf_field() ?><?= honeypot_field() ?>
+      <?php if ($target): ?><input type="hidden" name="to" value="<?= e($target['key']) ?>"><?php endif; ?>
       <div class="row2">
         <label class="field">রোগীর রক্তের গ্রুপ <small lang="en">Patient's blood group</small>
           <select name="blood_group" required><?= group_options($v['blood_group']) ?></select>
@@ -180,7 +220,7 @@ layout_head('রক্তের অনুরোধ', 'রক্ত দরকা�
         <textarea name="note" maxlength="500"><?= e($v['note']) ?></textarea>
       </label>
       <label class="check"><input type="checkbox" name="consent" value="1"<?= !empty($_POST['consent']) ? ' checked' : '' ?>>
-        <span>এই অনুরোধ সত্য। আমার নাম ও নম্বর মানানসই দাতাদের এসএমএস ও ইমেইলে পাঠাতে সম্মতি দিচ্ছি। <span class="hint" lang="en">This request is genuine; share my name and number with matching donors by SMS and email.</span></span>
+        <span>এই অনুরোধ সত্য। আমার নাম ও নম্বর <?= $target ? 'এই দাতাকে' : 'মানানসই দাতাদের' ?> এসএমএস ও ইমেইলে পাঠাতে সম্মতি দিচ্ছি। <span class="hint" lang="en">This request is genuine; share my name and number with <?= $target ? 'this donor' : 'matching donors' ?> by SMS and email.</span></span>
       </label>
       <div><button class="btn btn-blood" type="submit">অনুরোধ পাঠান<small lang="en">Send request</small></button></div>
     </form>

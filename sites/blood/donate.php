@@ -73,14 +73,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 . ($existing['verified_at'] ? '' : ' (লিংকে ক্লিক করলে নিবন্ধনও নিশ্চিত হবে)') . ":\n"
                 . "This email is already on the donor list. Use the link below to see or change your details"
                 . ($existing['verified_at'] ? '' : ' (opening it also confirms your sign-up)') . ":\n\n"
-                . manage_url($existing) . "\n\n"
+                . manage_url(self_donor($existing)) . "\n\n"
                 . "আপনি না চাইলে এই ইমেইল উপেক্ষা করুন। If this wasn't you, ignore this email."
             );
         } else {
             $pdo->prepare(
                 'INSERT INTO donors (name, batch, blood_group, district, area, phone, email, last_donated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([$v['name'], (int) $v['batch'], $v['blood_group'], $v['district'], $v['area'], $phone, $v['email'], $last]);
-            $donor = ['id' => (int) $pdo->lastInsertId(), 'token_version' => 1];
+            $donor = self_donor($pdo->query('SELECT * FROM donors WHERE id = ' . (int) $pdo->lastInsertId())->fetch());
             $mailer->send(
                 $v['email'],
                 'রক্তদাতা নিবন্ধন নিশ্চিত করুন / Confirm your blood donor sign-up',

@@ -13,6 +13,7 @@ require __DIR__ . '/blood.php';
 require __DIR__ . '/schema.php';
 require __DIR__ . '/mail.php';
 require __DIR__ . '/sms.php';
+require __DIR__ . '/donors.php';
 
 send_security_headers();
 
@@ -20,8 +21,18 @@ send_security_headers();
 function config(): array
 {
     static $config;
-    if ($config !== null) {
-        return $config;
+    if ($config === null) {
+        $config = require config_path();
+    }
+    return $config;
+}
+
+/** Path of the private settings file (DB, SMTP, SMS, admin hash). Never in the repository or the web root. */
+function config_path(): string
+{
+    static $found;
+    if ($found !== null) {
+        return $found;
     }
     $candidates = array_filter([
         getenv('BLOOD_CONFIG') ?: null,
@@ -32,8 +43,7 @@ function config(): array
     ]);
     foreach ($candidates as $path) {
         if (is_file($path)) {
-            $config = require $path;
-            return $config;
+            return $found = $path;
         }
     }
     http_response_code(503);
@@ -198,32 +208,6 @@ function take_flash(): ?string
     return $m;
 }
 
-/** Secret per-donor link token: "<id>.<hmac>". Bumping token_version revokes old links. */
-function donor_token(int $id, int $version): string
-{
-    return $id . '.' . substr(hash_hmac('sha256', $id . ':' . $version, config()['secret']), 0, 40);
-}
-
-/** The donor row a token belongs to, or null. */
-function donor_by_token(string $token): ?array
-{
-    if (!preg_match('/^(\d{1,10})\.([0-9a-f]{40})$/', $token, $m)) {
-        return null;
-    }
-    $stmt = db()->prepare('SELECT * FROM donors WHERE id = ?');
-    $stmt->execute([(int) $m[1]]);
-    $donor = $stmt->fetch();
-    if (!$donor || !hash_equals(donor_token((int) $donor['id'], (int) $donor['token_version']), $token)) {
-        return null;
-    }
-    return $donor;
-}
-
-function manage_url(array $donor): string
-{
-    return base_url() . '/manage.php?t=' . donor_token((int) $donor['id'], (int) $donor['token_version']);
-}
-
 /** Renders error messages for a form. */
 function form_errors(array $errors): string
 {
@@ -252,12 +236,13 @@ function layout_head(string $title, string $description = ''): void
 <meta name="theme-color" content="#06281e">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
-<link rel="stylesheet" href="assets/style.css?v=1">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./"><img src="logo.png" alt="" width="44" height="44"><span>প্রাক্তন সবুজিয়ান পরিষদ<small>রক্তদাতা · Blood donors</small></span></a>
   <nav aria-label="Main">
+    <a href="donors.php">দাতা খুঁজুন<small lang="en">Find donor</small></a>
     <a href="donate.php">দাতা হোন<small lang="en">Donate</small></a>
     <a href="request.php" class="nav-need">রক্ত দরকার<small lang="en">Need blood</small></a>
   </nav>

@@ -14,6 +14,18 @@ return [
         'user' => 'u000000000_blood',
         'pass' => '',
     ],
+    // Alumni members (verified, with blood group + phone) are donors too. Read-only, from the
+    // TiDB standby copy of the live database, never the live database. Use a TiDB user that has
+    // SELECT on AlumniProfile and `User` only. Leave pass empty to list sign-ups only.
+    'members_db' => [
+        'host' => 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com',
+        'port' => 4000,
+        'name' => 'sshs_standby',
+        'user' => '',
+        'pass' => '',
+        'tls' => true,
+        'cache_minutes' => 10, // members are cached in the private folder this long
+    ],
     'mail' => [
         'mode' => 'smtp', // 'smtp' or 'log' (local dev: writes private/mail.log)
         'host' => 'smtp.hostinger.com',

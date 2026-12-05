@@ -3,12 +3,9 @@ declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
 
 $counts = array_fill_keys(BLOOD_GROUPS, 0);
-$rows = db()->query(
-    'SELECT blood_group, COUNT(*) AS n FROM donors WHERE verified_at IS NOT NULL AND available = 1 GROUP BY blood_group'
-)->fetchAll();
-foreach ($rows as $r) {
-    if (isset($counts[$r['blood_group']])) {
-        $counts[$r['blood_group']] = (int) $r['n'];
+foreach (all_donors() as $d) {
+    if (donor_ready($d)) {
+        $counts[$d['group']]++;
     }
 }
 $total = array_sum($counts);
@@ -36,17 +33,18 @@ layout_head('');
     <div>
       <h1 id="title">রক্ত দরকার? সবুজিয়ানরাই পাশে আছে।</h1>
       <p class="en-title" lang="en">Blood donors from our own alumni.</p>
-      <p class="lead">সবুজ শিক্ষায়তনের প্রাক্তন ছাত্রছাত্রীরা এখানে রক্তদাতা হিসেবে নাম লেখান। রক্ত দরকার হলে অনুরোধ পাঠান, আপনার জেলার মানানসই দাতারা সঙ্গে সঙ্গে এসএমএস ও ইমেইল পাবেন আর আপনাকে ফোন করবেন।</p>
-      <p class="lead-en" lang="en">Sabuj Shikshayatan alumni sign up here as blood donors. Send a request when you need blood: matching donors in your district get an SMS and email at once and call you.</p>
+      <p class="lead">পরিষদের যাচাইকৃত সদস্যরা, যাঁদের প্রোফাইলে রক্তের গ্রুপ আছে, আর যাঁরা এখানে নাম লিখিয়েছেন, সবাই রক্তদাতা তালিকায়। রক্ত দরকার হলে জেলার সব মানানসই দাতাকে অনুরোধ পাঠান, অথবা তালিকা থেকে একজনকে বেছে নিন। দাতা এসএমএস ও ইমেইল পেয়ে আপনাকে ফোন করবেন।</p>
+      <p class="lead-en" lang="en">Verified alumni members with a blood group in their profile, and everyone who signs up here, are on the donor list. Send a request to every matching donor in the district, or pick one from the list: they get an SMS and email and call you.</p>
 
       <div class="actions">
         <a class="btn btn-blood" href="request.php">রক্তের অনুরোধ পাঠান<small lang="en">Request blood</small></a>
-        <a class="btn" href="donate.php">রক্তদাতা হোন<small lang="en">Become a donor</small></a>
+        <a class="btn" href="donors.php">দাতা খুঁজুন<small lang="en">Find a donor</small></a>
+        <a class="btn btn-ghost" href="donate.php">রক্তদাতা হোন<small lang="en">Become a donor</small></a>
       </div>
 
       <ul class="groups" aria-label="গ্রুপ অনুযায়ী দাতা (Donors by blood group)">
         <?php foreach ($counts as $g => $n): ?>
-        <li><b><?= e(rtrim($g, '+-')) ?><span><?= substr($g, -1) === '+' ? '+' : '−' ?></span></b><small><?= $n ?> জন</small></li>
+        <li><a href="donors.php?group=<?= e(urlencode($g)) ?>"><b><?= e(rtrim($g, '+-')) ?><span><?= substr($g, -1) === '+' ? '+' : '−' ?></span></b><small><?= $n ?> জন</small></a></li>
         <?php endforeach; ?>
       </ul>
       <p class="groups-note">এখন <span class="lat"><?= $total ?></span> জন দাতা প্রস্তুত। দাতার ফোন নম্বর কোথাও দেখানো হয় না। <span lang="en">Donor phone numbers are never shown.</span></p>
