@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.5] - 2026-12-09
+
 ### Fixed
 
 - Committee accounts (super admin, admins, moderators and other staff) can register and pay for the Golden Jubilee. Before, the site wrongly told them they were already paid members and refused the registration.
@@ -376,7 +378,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.4...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.5...HEAD
+[1.17.5]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.4...v1.17.5
 [1.17.4]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.3...v1.17.4
 [1.17.3]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.1...v1.17.2
