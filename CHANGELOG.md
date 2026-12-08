@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- Committee accounts (super admin, admins, moderators and other staff) can register and pay for the Golden Jubilee. Before, the site wrongly told them they were already paid members and refused the registration.
+
 ## [1.17.4] - 2026-12-04
 
 ### Changed

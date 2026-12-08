@@ -68,6 +68,16 @@ function checkProofDetails(proof: ProofInput | undefined): { type: ProofType; no
   return { type: proof.type, note: note || null, file: proof.file };
 }
 
+/**
+ * Paying the membership (Golden Jubilee) event is how an alumnus joins, so an approved
+ * ALUMNI account has paid it already. Staff accounts (super admin, admins, moderators,
+ * treasurer, gate) are made by admins, not by paying: they may still register and pay.
+ * The register form uses the same rule (app/register/RegisterClientView.tsx).
+ */
+export function paidByJoining(user: { role: string; status: string; profile: { verificationStatus: string } | null } | null): boolean {
+  return user?.role === "ALUMNI" && user.status === "VERIFIED" && user.profile?.verificationStatus === "VERIFIED";
+}
+
 export const ALREADY_MEMBER_MESSAGE =
   "You are already a member, so your Golden Jubilee registration is paid. Please do not pay again. If you cannot find your ticket on your dashboard, write to the committee.";
 
@@ -253,17 +263,15 @@ export async function registerForEvent(args: {
         select: { id: true },
       });
       if (existing) throw new AppError("ALREADY_REGISTERED", 409, "You are already registered for this event.");
-      // Paying the membership event is how someone joins, so an approved member has
-      // paid it already: never take a second payment (even if their old registration
-      // is missing, e.g. after a data clean-up; the committee sorts that out).
-      // Staff accounts are made by admins, not by paying, so only an approved alumni
-      // profile counts as having paid.
+      // An approved member has paid the membership event by joining: never take a second
+      // payment (even if their old registration is missing, e.g. after a data clean-up;
+      // the committee sorts that out). Staff accounts may still pay (paidByJoining).
       if (event.isMembershipEvent && args.sessionUserId) {
         const member = await tx.user.findUnique({
           where: { id: userId },
-          select: { status: true, profile: { select: { verificationStatus: true } } },
+          select: { role: true, status: true, profile: { select: { verificationStatus: true } } },
         });
-        if (member?.status === "VERIFIED" && member.profile?.verificationStatus === "VERIFIED") {
+        if (paidByJoining(member)) {
           throw new AppError("ALREADY_MEMBER", 409, ALREADY_MEMBER_MESSAGE);
         }
       }
@@ -404,7 +412,7 @@ export async function getMemberRegistration(slug: string, userId: string): Promi
  * - TICKET: registered and confirmed (or already checked in)
  * - REVIEW: paid, the committee is checking the payment
  * - MEMBER: an approved alumnus without a registration here; joining was paying
- *   for this event, so they have paid (same rule as ALREADY_MEMBER above)
+ *   for this event, so they have paid (paidByJoining; staff accounts never count)
  * - CANCELLED: their registration was cancelled
  * - null: nothing yet (may register and pay)
  */
@@ -413,11 +421,11 @@ export type MembershipStanding = "TICKET" | "REVIEW" | "MEMBER" | "CANCELLED" | 
 export async function membershipEventStanding(eventId: string, userId: string): Promise<MembershipStanding> {
   const [reg, user] = await Promise.all([
     prisma.eventRegistration.findUnique({ where: { eventId_userId: { eventId, userId } }, select: { status: true } }),
-    prisma.user.findUnique({ where: { id: userId }, select: { status: true, profile: { select: { verificationStatus: true } } } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { role: true, status: true, profile: { select: { verificationStatus: true } } } }),
   ]);
   if (reg?.status === "CONFIRMED" || reg?.status === "CHECKED_IN") return "TICKET";
   if (reg?.status === "PENDING_PAYMENT") return "REVIEW";
-  if (user?.status === "VERIFIED" && user.profile?.verificationStatus === "VERIFIED") return "MEMBER";
+  if (paidByJoining(user)) return "MEMBER";
   if (reg?.status === "CANCELLED") return "CANCELLED";
   return null;
 }

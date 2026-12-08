@@ -569,6 +569,27 @@ describe("membership event standing (the /jubilee page)", () => {
     const member = await makeMember(); // approved, but their old registration is gone
     expect(await membershipEventStanding(event.id, member.id)).toBe("MEMBER");
   });
+
+  it("never counts a committee account as paid: a verified super admin or admin may still register and pay", async () => {
+    // 2026-12-09: the super admin (made verified at start-up, never paid) was told
+    // "You are already a member" and could not register for the Golden Jubilee.
+    const event = await membershipEvent();
+    for (const [i, role] of (["SUPER_ADMIN", "ADMIN"] as const).entries()) {
+      const staff = await makeMember({ role }); // VERIFIED account with a VERIFIED profile
+      expect(await membershipEventStanding(event.id, staff.id)).toBeNull();
+      const { registration } = await registerForEvent({ slug: "jubilee", sessionUserId: staff.id, rsvp: { ...paidRsvp, transactionId: `STAFF${i}PAID` } });
+      expect(registration.status).toBe("PENDING_PAYMENT");
+      expect(registration.transactionId).toBe(`STAFF${i}PAID`);
+      expect(await membershipEventStanding(event.id, staff.id)).toBe("REVIEW");
+    }
+
+    // An approved alumnus is still refused a second payment.
+    const member = await makeMember();
+    await expect(registerForEvent({ slug: "jubilee", sessionUserId: member.id, rsvp: { ...paidRsvp, transactionId: "MEMBERPAY1" } })).rejects.toMatchObject({
+      status: 409,
+      code: "ALREADY_MEMBER",
+    });
+  });
 });
 
 describe("fee by SSC batch", () => {
