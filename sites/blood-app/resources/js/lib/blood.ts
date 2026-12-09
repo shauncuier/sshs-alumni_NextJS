@@ -22,6 +22,7 @@ export function bnDigits(value: number | string): string {
     return String(value).replace(/\d/g, (d) => digits[Number(d)]);
 }
 
+/** Bangladesh numbers get +88; short codes such as 10663 are dialled as they are. */
 export function telHref(phone: string): string {
-    return `tel:+88${phone}`;
+    return phone.startsWith('0') ? `tel:+88${phone}` : `tel:${phone}`;
 }
