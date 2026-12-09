@@ -5,6 +5,7 @@ import {
     DropPlusIcon,
     ListIcon,
     SearchIcon,
+    ShieldIcon,
     UserIcon,
 } from '@/components/icons';
 import { buttonClass } from '@/components/ui';
@@ -101,9 +102,19 @@ export default function PublicLayout({
                         >
                             <DropPlusIcon className="size-4" /> রক্ত চাই
                         </Link>
+                        {user && user.role !== 'user' && (
+                            <Link
+                                href="/admin"
+                                aria-label="Admin"
+                                className="flex items-center gap-1.5 rounded-lg bg-amber-brand/15 px-2.5 py-2 text-sm font-semibold text-amber-brand ring-1 ring-amber-brand/40 hover:bg-amber-brand/25"
+                            >
+                                <ShieldIcon className="size-4" />
+                                <span className="hidden sm:inline">অ্যাডমিন</span>
+                            </Link>
+                        )}
                         {user ? (
                             <Link
-                                href={user.role === 'user' ? '/me' : '/me'}
+                                href="/me"
                                 className="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 text-sm font-medium text-white hover:bg-white/15"
                             >
                                 <span className="flex size-7 items-center justify-center rounded-full bg-amber-brand text-xs font-bold text-forest-900">
