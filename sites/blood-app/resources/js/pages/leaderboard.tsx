@@ -53,7 +53,7 @@ export default function Leaderboard({
             </div>
             <div
                 role="tablist"
-                className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-card"
+                className="mb-4 grid grid-cols-2 gap-1 rounded-control bg-white p-1"
             >
                 {(
                     [
@@ -67,7 +67,7 @@ export default function Leaderboard({
                         aria-selected={tab === k}
                         onClick={() => setTab(k)}
                         className={cn(
-                            'h-10 rounded-lg text-sm font-semibold',
+                            'h-10 rounded-control text-sm font-semibold',
                             tab === k
                                 ? 'bg-forest-900 text-white'
                                 : 'text-muted',

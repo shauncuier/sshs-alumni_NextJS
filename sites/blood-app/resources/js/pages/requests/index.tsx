@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { DistrictSelect } from '@/components/blood';
-import { RequestCard } from '@/components/cards';
+import { RequestCard, rowList } from '@/components/cards';
 import { DropPlusIcon, ListIcon } from '@/components/icons';
 import { ButtonLink, EmptyState, PageHeader } from '@/components/ui';
 import type { DivisionOption, RequestCard as Req } from '@/types';
@@ -53,7 +53,7 @@ export default function Requests({
                     কারো রক্ত দরকার হলে এখানে দেখা যাবে।
                 </EmptyState>
             ) : (
-                <div className="grid gap-3">
+                <div className={rowList}>
                     {active.map((r) => (
                         <RequestCard key={r.code} r={r} />
                     ))}
@@ -68,7 +68,7 @@ export default function Requests({
                             Recently helped
                         </small>
                     </h2>
-                    <div className="grid gap-3 md:grid-cols-2">
+                    <div className={rowList}>
                         {recent.map((r) => (
                             <RequestCard key={r.code} r={r} />
                         ))}

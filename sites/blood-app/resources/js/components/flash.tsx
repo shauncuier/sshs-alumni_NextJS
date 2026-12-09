@@ -29,7 +29,7 @@ export function Flash() {
             <div
                 role={shown.tone === 'error' ? 'alert' : 'status'}
                 className={cn(
-                    'fade-in pointer-events-auto flex max-w-lg items-start gap-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg',
+                    'pointer-events-auto flex max-w-lg items-start gap-3 rounded-card px-4 py-3 text-sm font-medium shadow-lift',
                     shown.tone === 'error'
                         ? 'bg-blood-600 text-white'
                         : 'bg-forest-900 text-white',

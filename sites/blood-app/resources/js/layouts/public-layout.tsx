@@ -33,7 +33,7 @@ export function Logo({ className }: { className?: string }) {
             className={cn('flex items-center gap-2.5', className)}
             aria-label="রক্তদান হোম / Home"
         >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-blood-600 text-white shadow-sm">
+            <span className="flex h-10 w-9 items-center justify-center rounded-tag border-t-[5px] border-blood-500 bg-white text-blood-600">
                 <DropIcon
                     className="size-5"
                     fill="currentColor"
@@ -41,13 +41,10 @@ export function Logo({ className }: { className?: string }) {
                 />
             </span>
             <span className="flex flex-col leading-none">
-                <span className="text-[1.05rem] font-bold text-white">
+                <span className="font-display text-xl font-bold text-white">
                     রক্তদান
                 </span>
-                <small
-                    lang="en"
-                    className="mt-0.5 text-[0.68rem] tracking-wide !text-forest-200"
-                >
+                <small lang="en" className="mt-0.5 text-xs !text-forest-200">
                     ExSabujian Blood
                 </small>
             </span>
@@ -65,18 +62,24 @@ export default function PublicLayout({
 
     return (
         <div className="flex min-h-dvh flex-col">
+            <a
+                href="#main"
+                className="sr-only z-50 rounded-control bg-amber-brand px-4 py-2 font-semibold text-forest-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+            >
+                মূল অংশে যান · Skip to content
+            </a>
             <Flash />
             {props.banner && (
                 <div className="bg-amber-brand px-4 py-2 text-center text-sm font-medium text-forest-900">
                     {props.banner}
                 </div>
             )}
-            <header className="sticky top-0 z-40 bg-forest-900/95 backdrop-blur supports-[backdrop-filter]:bg-forest-900/85">
+            <header className="sticky top-0 z-40 border-b border-white/10 bg-forest-900">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
                     <Logo />
                     <nav
                         aria-label="Main"
-                        className="ml-4 hidden flex-1 items-center gap-1 md:flex"
+                        className="ml-6 hidden flex-1 items-stretch gap-1 self-stretch md:flex"
                     >
                         {nav.map((n) => (
                             <Link
@@ -86,7 +89,7 @@ export default function PublicLayout({
                                 aria-current={
                                     isActive(url, n.href) ? 'page' : undefined
                                 }
-                                className="rounded-lg px-3 py-2 text-sm font-medium text-forest-100 transition hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
+                                className="relative px-3 py-5 text-sm font-medium text-forest-100 transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t after:bg-amber-brand after:opacity-0 hover:text-white aria-[current=page]:text-white aria-[current=page]:after:opacity-100"
                             >
                                 {n.bn}
                             </Link>
@@ -107,7 +110,7 @@ export default function PublicLayout({
                             <Link
                                 href="/admin"
                                 aria-label="Admin"
-                                className="flex items-center gap-1.5 rounded-lg bg-amber-brand/15 px-2.5 py-2 text-sm font-semibold text-amber-brand ring-1 ring-amber-brand/40 hover:bg-amber-brand/25"
+                                className="flex h-10 items-center gap-1.5 rounded-control px-2.5 text-sm font-semibold text-amber-brand ring-1 ring-amber-brand/50 hover:bg-amber-brand/15"
                             >
                                 <ShieldIcon className="size-4" />
                                 <span className="hidden sm:inline">অ্যাডমিন</span>
@@ -135,7 +138,7 @@ export default function PublicLayout({
                                     as="button"
                                     aria-label="Sign out"
                                     title="সাইন আউট · Sign out"
-                                    className="flex size-9 items-center justify-center rounded-lg text-forest-100 hover:bg-white/10 hover:text-white"
+                                    className="flex size-10 items-center justify-center rounded-control text-forest-100 hover:bg-white/10 hover:text-white"
                                 >
                                     <LogOutIcon className="size-4.5" />
                                 </Link>
@@ -143,7 +146,7 @@ export default function PublicLayout({
                         ) : (
                             <Link
                                 href="/login"
-                                className="rounded-lg px-3 py-2 text-sm font-medium text-white hover:bg-white/10"
+                                className="flex h-10 items-center rounded-control px-3 text-sm font-medium text-white ring-1 ring-white/25 hover:bg-white/10"
                             >
                                 সাইন ইন{' '}
                                 <small lang="en" className="!text-forest-200">
@@ -155,40 +158,36 @@ export default function PublicLayout({
                 </div>
             </header>
 
-            <main className="pb-tabbar flex-1">{children}</main>
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
+                {children}
+            </main>
 
-            <footer className="no-print hidden border-t border-line bg-white md:block">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-muted">
+            <footer className="no-print pb-tabbar mt-16 bg-forest-900 text-forest-100">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-6 px-4 py-8 text-sm">
                     <div>
-                        <div className="font-semibold text-forest-900">
+                        <div className="font-display text-lg font-semibold text-white">
                             প্রাক্তন সবুজিয়ান পরিষদ
                         </div>
-                        <small lang="en">Praktan Sabujian Parishad · </small>
+                        <small lang="en" className="block !text-forest-200">
+                            Praktan Sabujian Parishad
+                        </small>
                         <a
                             href="https://www.exsabujian.org"
-                            className="hover:text-forest-700"
+                            className="mt-2 inline-block text-amber-brand hover:underline"
                         >
                             www.exsabujian.org
                         </a>
                     </div>
-                    <nav className="flex flex-wrap gap-4" aria-label="Footer">
-                        <Link
-                            href="/eligibility"
-                            className="hover:text-forest-700"
-                        >
-                            কে রক্ত দিতে পারেন
-                        </Link>
-                        <Link
-                            href="/leaderboard"
-                            className="hover:text-forest-700"
-                        >
-                            শীর্ষ রক্তদাতা
-                        </Link>
-                        <Link href="/join" className="hover:text-forest-700">
-                            রক্তদাতা হোন
-                        </Link>
+                    <nav
+                        className="flex flex-wrap gap-x-5 gap-y-2 [&_a:hover]:text-white"
+                        aria-label="Footer"
+                    >
+                        <Link href="/eligibility">কে রক্ত দিতে পারেন</Link>
+                        <Link href="/join">রক্তদাতা হোন</Link>
+                        <Link href="/camps">রক্তদান ক্যাম্প</Link>
+                        <Link href="/leaderboard">শীর্ষ রক্তদাতা</Link>
                     </nav>
-                    <div className="w-full text-xs">
+                    <div className="w-full border-t border-white/10 pt-4 text-xs text-forest-200">
                         Designed &amp; developed by 3s-Soft
                     </div>
                 </div>
@@ -219,7 +218,7 @@ function TabBar({ url, signedIn }: { url: string; signedIn: boolean }) {
     return (
         <nav
             aria-label="Main (phone)"
-            className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+            className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         >
             <ul className="grid grid-cols-5">
                 {tabs.map((t) => {
@@ -235,12 +234,14 @@ function TabBar({ url, signedIn }: { url: string; signedIn: boolean }) {
                                 href={t.href}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    'flex h-16 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-medium',
-                                    active ? 'text-blood-600' : 'text-muted',
+                                    'relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium',
+                                    active
+                                        ? 'text-forest-900 before:absolute before:inset-x-5 before:top-0 before:h-[3px] before:rounded-b before:bg-blood-600'
+                                        : 'text-muted',
                                 )}
                             >
                                 {t.primary ? (
-                                    <span className="-mt-5 flex size-12 items-center justify-center rounded-full bg-blood-600 text-white shadow-lg ring-4 ring-white">
+                                    <span className="-mt-6 flex size-13 items-center justify-center rounded-full bg-blood-600 text-white shadow-lift ring-4 ring-white">
                                         <Icon className="size-6" />
                                     </span>
                                 ) : (

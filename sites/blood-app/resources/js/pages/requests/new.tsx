@@ -104,7 +104,7 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
                     <Link
                         href="/requests/new"
                         aria-label="Send to everyone instead"
-                        className="rounded-lg p-2 text-muted hover:bg-paper"
+                        className="rounded-control p-2 text-muted hover:bg-paper"
                     >
                         <XIcon className="size-5" />
                     </Link>
@@ -201,7 +201,7 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
                         htmlFor="needed_by"
                         error={e.needed_by}
                     >
-                        <div className="flex gap-2">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_1fr]">
                             {[
                                 [today(), 'আজ'],
                                 [today(1), 'আগামীকাল'],
@@ -212,8 +212,8 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
                                     onClick={() => form.setData('needed_by', v)}
                                     className={
                                         form.data.needed_by === v
-                                            ? 'h-12 rounded-xl border-2 border-forest-900 bg-forest-900 px-4 font-semibold text-white'
-                                            : 'h-12 rounded-xl border-2 border-line bg-white px-4 font-semibold'
+                                            ? 'h-12 rounded-control border-2 border-forest-900 bg-forest-900 px-4 font-semibold text-white'
+                                            : 'h-12 rounded-control border-2 border-line bg-white px-4 font-semibold'
                                     }
                                 >
                                     {l}
@@ -228,7 +228,7 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
                                 onChange={(ev) =>
                                     form.setData('needed_by', ev.target.value)
                                 }
-                                className="flex-1"
+                                className="col-span-2 sm:col-span-1"
                                 required
                             />
                         </div>
@@ -286,7 +286,7 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
                         </Field>
                     </div>
                     <details
-                        className="group rounded-xl bg-paper px-4 py-3"
+                        className="group rounded-control bg-paper px-4 py-3"
                         open={!!form.data.note}
                     >
                         <summary className="cursor-pointer text-sm font-semibold text-forest-700">

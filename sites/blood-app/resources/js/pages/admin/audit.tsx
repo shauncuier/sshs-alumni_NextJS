@@ -53,7 +53,7 @@ const LABELS: Record<string, string> = {
 function Details({ d }: { d: Record<string, unknown> | null }) {
     if (!d) return null;
     return (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-[0.7rem]">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
             {Object.entries(d).map(([k, v]) => (
                 <div key={k} className="contents">
                     <dt className="text-muted">{k}</dt>
@@ -103,7 +103,7 @@ export default function Audit({
                         ['admin', 'অ্যাডমিন'],
                     ]}
                 />
-                <label className="flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm">
+                <label className="flex h-11 items-center gap-2 rounded-control border border-line bg-white px-3 text-sm">
                     <input
                         type="checkbox"
                         checked={filters.errors}
@@ -130,7 +130,7 @@ export default function Audit({
                         className="h-11"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder="নাম, ফোন, কাজ"
+                        placeholder="নাম, ফোন, কাজ…"
                         aria-label="Search"
                     />
                 </form>
@@ -158,7 +158,7 @@ export default function Audit({
                         </td>
                         <td className="px-3 py-2 text-xs">
                             <div>{LABELS[a.action] ?? a.action}</div>
-                            <div className="font-mono text-[0.65rem] text-muted">
+                            <div className="font-mono text-xs text-muted">
                                 {a.action}
                                 {a.subject && <> · {a.subject}</>}
                             </div>
@@ -178,7 +178,7 @@ export default function Audit({
                             {a.device}
                             {a.ip && (
                                 <div
-                                    className="font-mono text-[0.65rem] text-muted"
+                                    className="font-mono text-xs text-muted"
                                     title="IP hash (same value = same network)"
                                 >
                                     IP {a.ip}

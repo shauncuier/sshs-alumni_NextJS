@@ -18,6 +18,12 @@ export default defineConfig({
                     subsets: ['bengali', 'latin'],
                     preload: [{ weight: 400 }],
                 }),
+                // Display face: headings, numbers and blood-group tags.
+                fontsource('Anek Bangla', {
+                    weights: [600, 700],
+                    subsets: ['bengali', 'latin'],
+                    preload: [{ weight: 700 }],
+                }),
             ],
         }),
         inertia(),

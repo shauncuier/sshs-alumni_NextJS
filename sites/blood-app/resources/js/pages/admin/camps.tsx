@@ -81,7 +81,7 @@ export default function AdminCamps({
                                 href={`/admin/camps?camp=${c.id}`}
                                 preserveScroll
                                 className={cn(
-                                    'block rounded-xl border bg-white p-3 shadow-card',
+                                    'block rounded-control border bg-white p-3',
                                     c.id === selected
                                         ? 'border-forest-600'
                                         : 'border-line',

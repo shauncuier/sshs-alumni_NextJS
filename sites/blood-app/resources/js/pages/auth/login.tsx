@@ -23,7 +23,7 @@ export default function Login({ codeSentTo, mode }: Props) {
             <Card className="p-5 md:p-6">
                 <div
                     role="tablist"
-                    className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-paper p-1"
+                    className="mb-5 grid grid-cols-2 gap-1 rounded-control bg-paper p-1"
                 >
                     {(
                         [
@@ -38,7 +38,7 @@ export default function Login({ codeSentTo, mode }: Props) {
                             aria-selected={tab === key}
                             onClick={() => setTab(key)}
                             className={cn(
-                                'flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition',
+                                'flex h-11 items-center justify-center gap-2 rounded-control text-sm font-semibold transition',
                                 tab === key
                                     ? 'bg-white text-forest-900 shadow-sm'
                                     : 'text-muted',

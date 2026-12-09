@@ -2,7 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Bi } from '@/components/bi';
 import { DistrictSelect, GroupBadge, GroupChips } from '@/components/blood';
-import { RequestCard } from '@/components/cards';
+import { RequestCard, rowList } from '@/components/cards';
 import {
     AwardIcon,
     CalendarIcon,
@@ -116,7 +116,7 @@ export default function Me(props: Props) {
                                         Near you
                                     </small>
                                 </h2>
-                                <div className="flex flex-col gap-2.5">
+                                <div className={rowList}>
                                     {props.nearby.map((r) => (
                                         <RequestCard key={r.code} r={r} />
                                     ))}
@@ -309,7 +309,7 @@ function Donations({ donations }: { donations: Props['donations'] }) {
                             onSuccess: () => setOpen(false),
                         });
                     }}
-                    className="mb-4 grid gap-3 rounded-xl bg-paper p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end"
+                    className="mb-4 grid gap-3 rounded-control bg-paper p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end"
                 >
                     <Field
                         label="তারিখ"
@@ -366,7 +366,7 @@ function Donations({ donations }: { donations: Props['donations'] }) {
                                 <span className="ml-auto flex gap-1">
                                     <Link
                                         href={`/me/donations/${d.id}/certificate`}
-                                        className="rounded-lg p-1.5 text-forest-700 hover:bg-forest-50"
+                                        className="rounded-control p-1.5 text-forest-700 hover:bg-forest-50"
                                         aria-label="Certificate"
                                     >
                                         <PrinterIcon className="size-4" />
@@ -374,7 +374,7 @@ function Donations({ donations }: { donations: Props['donations'] }) {
                                     {d.can_delete && (
                                         <button
                                             type="button"
-                                            className="rounded-lg px-2 text-xs text-muted hover:bg-blood-50 hover:text-blood-600"
+                                            className="rounded-control px-2 text-xs text-muted hover:bg-blood-50 hover:text-blood-600"
                                             onClick={() =>
                                                 confirm('মুছবেন?') &&
                                                 router.delete(
@@ -435,7 +435,7 @@ function Badges({ badges, total }: { badges: Props['badges']; total: number }) {
                         </span>
                         <span
                             className={cn(
-                                'text-[0.68rem] leading-tight',
+                                'text-xs leading-tight',
                                 b.earned
                                     ? 'font-semibold text-ink'
                                     : 'text-muted',
@@ -500,7 +500,7 @@ function Activity({ myRequests, myResponses, myCamps }: Props) {
                             <li key={c.id}>
                                 <Link
                                     href={`/camps/${c.id}`}
-                                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-paper"
+                                    className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-paper"
                                 >
                                     <TentIcon className="size-4 text-forest-600" />
                                     <span className="flex-1 truncate">
@@ -524,7 +524,7 @@ function MiniRow({ r }: { r: Req }) {
         <li>
             <Link
                 href={`/r/${r.code}`}
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-paper"
+                className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-paper"
             >
                 <span className="w-9 font-bold text-blood-600">
                     {groupLabel(r.group)}

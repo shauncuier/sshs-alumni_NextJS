@@ -88,7 +88,7 @@ export default function AdminDonors({ filters, donors, counts }: Props) {
                         className="h-11"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder="নাম, ফোন, ব্যাচ"
+                        placeholder="নাম, ফোন, ব্যাচ…"
                         aria-label="Search"
                     />
                 </form>
@@ -272,7 +272,7 @@ export default function AdminDonors({ filters, donors, counts }: Props) {
                                                 `ভূমিকা "${e.target.value}" করবেন?`,
                                             )
                                         }
-                                        className="rounded-lg border border-line px-1 py-1 text-xs"
+                                        className="rounded-control border border-line px-1 py-1 text-xs"
                                     >
                                         <option value="user">user</option>
                                         <option value="moderator">

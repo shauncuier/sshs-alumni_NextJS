@@ -6,39 +6,55 @@
     --font-sans:
         var(--font-noto-sans-bengali), 'Noto Sans Bengali', ui-sans-serif,
         system-ui, 'Segoe UI', Roboto, sans-serif;
+    /* Display face for headings, numbers and blood-group tags. */
+    --font-display:
+        var(--font-anek-bangla), 'Anek Bangla', var(--font-noto-sans-bengali),
+        ui-sans-serif, system-ui, sans-serif;
 
-    /* Brand: dark green + amber of প্রাক্তন সবুজিয়ান পরিষদ, blood red for urgency. */
-    --color-forest-50: #eef6f2;
-    --color-forest-100: #d5e9df;
-    --color-forest-200: #a9d2bf;
+    /* Brand: dark green + amber of প্রাক্তন সবুজিয়ান পরিষদ, blood red for action. */
+    --color-forest-50: #edf4f0;
+    --color-forest-100: #d3e5db;
+    --color-forest-200: #a6cbb8;
     --color-forest-600: #12553f;
     --color-forest-700: #0c4030;
     --color-forest-800: #093325;
     --color-forest-900: #06281e;
     --color-amber-brand: #f5b301;
-    --color-amber-soft: #fff5d6;
-    --color-blood-50: #fdf0f1;
-    --color-blood-100: #fadadd;
+    --color-amber-soft: #fff4d1;
+    --color-amber-ink: #7a5800;
+    --color-blood-50: #fcf0f1;
+    --color-blood-100: #f6d5d9;
     --color-blood-500: #d42a3c;
     --color-blood-600: #b81d2e;
     --color-blood-700: #941624;
-    --color-ink: #17201c;
-    --color-muted: #5b6b64;
-    --color-line: #dfe6e2;
-    --color-paper: #f7f8f6;
+    --color-ink: #0f1f19;
+    --color-muted: #56665f;
+    --color-line: #d6e0da;
+    --color-paper: #f1f5f3;
 
+    /* Radius by rank: panels > controls > tags. */
     --radius-card: 1rem;
-    --shadow-card:
-        0 1px 2px rgb(6 40 30 / 0.06), 0 4px 16px rgb(6 40 30 / 0.06);
+    --radius-control: 0.625rem;
+    --radius-tag: 0.375rem;
+    --shadow-card: 0 1px 0 rgb(6 40 30 / 0.04);
+    --shadow-lift: 0 10px 30px -12px rgb(6 40 30 / 0.35);
 }
 
 @layer base {
     html {
         -webkit-tap-highlight-color: transparent;
+        /* Sticky header (and phone tab bar) never hide the focused element. */
+        scroll-padding-top: 5rem;
+        scroll-padding-bottom: 5.5rem;
     }
     body {
         @apply bg-paper text-ink;
-        font-feature-settings: 'tnum';
+    }
+    h1,
+    h2,
+    h3 {
+        @apply font-display;
+        text-wrap: balance;
     }
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-amber-brand;
@@ -47,27 +63,42 @@
     .en {
         @apply font-normal text-muted;
     }
+    a,
+    button,
+    summary,
+    label[for],
+    [role='button'] {
+        touch-action: manipulation;
+    }
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
+    }
 }
 
-/* Smooth page changes where the browser supports it. */
+@utility num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Smooth page changes where the browser supports it; no decorative motion otherwise. */
 @media (prefers-reduced-motion: no-preference) {
     @view-transition {
         navigation: auto;
     }
-    .fade-in {
-        animation: fade-in 0.25s ease-out both;
-    }
 }
-@keyframes fade-in {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 }
 
 /* Phone tab bar leaves room at the bottom of every page. */
 .pb-tabbar {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 48rem) {
     .pb-tabbar {

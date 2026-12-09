@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { DistrictSelect } from '@/components/blood';
-import { DonorRow, Pager } from '@/components/cards';
+import { DonorRow, Pager, rowList } from '@/components/cards';
 import { DropPlusIcon, SearchIcon, UserIcon } from '@/components/icons';
 import { EmptyState, Input, PageHeader, buttonClass } from '@/components/ui';
 import { GROUPS, bnDigits, groupLabel } from '@/lib/blood';
@@ -85,7 +85,7 @@ export default function Donors({
                         aria-selected={!filters.group}
                         onClick={() => go({ group: null })}
                         className={cn(
-                            'h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition',
+                            'h-11 shrink-0 rounded-tag border-2 border-t-4 px-4 text-sm font-semibold transition-colors',
                             !filters.group
                                 ? 'border-forest-900 bg-forest-900 text-white'
                                 : 'border-line bg-white text-ink',
@@ -101,10 +101,10 @@ export default function Donors({
                             aria-selected={filters.group === g}
                             onClick={() => go({ group: g })}
                             className={cn(
-                                'h-10 min-w-12 shrink-0 rounded-full border px-3 text-sm font-bold tabular-nums transition',
+                                'h-11 min-w-12 shrink-0 rounded-tag border-2 border-t-4 px-3 font-display text-lg font-bold tabular-nums transition-colors',
                                 filters.group === g
                                     ? 'border-blood-600 bg-blood-600 text-white'
-                                    : 'border-line bg-white text-forest-900 hover:border-blood-100',
+                                    : 'border-line bg-white text-forest-900 hover:border-blood-500',
                             )}
                         >
                             {groupLabel(g)}
@@ -118,7 +118,7 @@ export default function Donors({
                             type="search"
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
-                            placeholder="নাম, ব্যাচ (যেমন ২০১০) বা এলাকা"
+                            placeholder="নাম, ব্যাচ (যেমন ২০১০) বা এলাকা…"
                             aria-label="Search by name, batch or area"
                             className="h-11 pl-11"
                         />
@@ -131,7 +131,7 @@ export default function Donors({
                         aria-label="District"
                         className="col-span-2 h-11 sm:col-span-1"
                     />
-                    <label className="col-span-2 flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-medium sm:col-span-1">
+                    <label className="col-span-2 flex h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-white px-3 text-sm font-medium sm:col-span-1">
                         <input
                             type="checkbox"
                             checked={filters.ready}
@@ -155,7 +155,7 @@ export default function Donors({
             {filters.group && (readyCount ?? 0) > 0 && (
                 <Link
                     href={requestHref}
-                    className="mt-4 flex items-center gap-3 rounded-card bg-blood-600 p-4 text-white shadow-card transition hover:bg-blood-700"
+                    className="mt-4 flex items-center gap-3 rounded-card bg-blood-600 p-4 text-white transition hover:bg-blood-700"
                 >
                     <DropPlusIcon className="size-7 shrink-0" />
                     <span className="flex-1">
@@ -199,7 +199,7 @@ export default function Donors({
                     , আশেপাশের জেলার দাতাদেরও জানানো হবে।
                 </EmptyState>
             ) : (
-                <ul className="flex flex-col gap-2.5">
+                <ul className={rowList}>
                     {donors.data.map((d) => (
                         <DonorRow
                             key={d.id}

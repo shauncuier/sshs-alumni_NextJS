@@ -110,7 +110,7 @@ export default function Dashboard({
                         {urgent.map((r) => (
                             <li
                                 key={r.code}
-                                className="flex flex-wrap items-center gap-3 rounded-xl bg-blood-50 p-3"
+                                className="flex flex-wrap items-center gap-3 rounded-control bg-blood-50 p-3"
                             >
                                 <GroupBadge group={r.group} size="sm" />
                                 <Link
@@ -175,7 +175,7 @@ export default function Dashboard({
                         </div>
                     ))}
                 </div>
-                <div className="mt-1 flex justify-between text-[0.65rem] text-muted">
+                <div className="mt-1 flex justify-between text-xs text-muted">
                     <span>{days[0]?.label}</span>
                     <span>{days[days.length - 1]?.label}</span>
                 </div>

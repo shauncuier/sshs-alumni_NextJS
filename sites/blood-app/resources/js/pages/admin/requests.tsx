@@ -1,10 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { FilterTabs, SmallBtn, Table, act } from '@/components/admin';
+import { GroupBadge } from '@/components/blood';
 import { StatusPill } from '@/components/cards';
 import { Pager } from '@/components/cards';
 import { Input, PageHeader } from '@/components/ui';
-import { bnDigits, groupLabel, telHref } from '@/lib/blood';
+import { bnDigits, telHref } from '@/lib/blood';
 import type { Paginated, RequestCard } from '@/types';
 
 type Row = RequestCard & {
@@ -58,7 +59,7 @@ export default function AdminRequests({ filters, requests }: Props) {
                         className="h-11"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder="কোড, হাসপাতাল, ফোন"
+                        placeholder="কোড, হাসপাতাল, ফোন…"
                         aria-label="Search"
                     />
                 </form>
@@ -71,8 +72,8 @@ export default function AdminRequests({ filters, requests }: Props) {
                         r.status === 'open' || r.status === 'matched';
                     return (
                         <tr key={r.code} className="align-top">
-                            <td className="px-3 py-2.5 font-bold text-blood-600">
-                                {groupLabel(r.group)}
+                            <td className="px-3 py-2.5">
+                                <GroupBadge group={r.group} size="sm" />
                                 <div className="text-xs font-normal text-muted">
                                     {bnDigits(r.units_received)}/
                                     {bnDigits(r.units)}

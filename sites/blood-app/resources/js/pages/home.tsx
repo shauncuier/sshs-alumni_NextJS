@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Bi } from '@/components/bi';
 import { DistrictSelect } from '@/components/blood';
-import { RequestCard } from '@/components/cards';
+import { RequestCard, rowList } from '@/components/cards';
 import {
     BuildingIcon,
     CheckIcon,
@@ -75,7 +75,7 @@ export default function Home({
             {/* 1. Hero: three taps to a request. */}
             <section className="bg-forest-900 text-white">
                 <div className="mx-auto grid max-w-6xl gap-5 px-4 pt-5 pb-8 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-8 md:gap-12 md:pt-14 md:pb-16">
-                    <div className="fade-in">
+                    <div className="">
                         <p className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amber-brand md:mb-3">
                             <HeartIcon className="size-3.5" /> প্রাক্তন সবুজিয়ান
                             পরিষদের বিনামূল্যে সেবা
@@ -125,8 +125,8 @@ export default function Home({
                         </ul>
                     </div>
 
-                    <div
-                        className="fade-in rounded-3xl bg-white p-4 text-ink shadow-2xl md:p-6"
+                    <section
+                        className="rounded-card bg-white p-4 text-ink shadow-lift md:p-6"
                         aria-labelledby="quick-request"
                     >
                         <h2
@@ -138,7 +138,9 @@ export default function Home({
                                 en="Patient's group"
                                 className="font-semibold text-forest-900"
                             />
-                            <span className="text-xs text-muted">প্রস্তুত দাতা</span>
+                            <span className="hidden shrink-0 text-xs text-muted sm:inline">
+                                প্রস্তুত দাতা
+                            </span>
                         </h2>
                         <div
                             className="grid grid-cols-4 gap-2"
@@ -154,18 +156,18 @@ export default function Home({
                                         aria-pressed={on}
                                         onClick={() => setGroup(on ? null : g)}
                                         className={cn(
-                                            'flex flex-col items-center justify-center rounded-2xl border-2 py-2.5 transition active:scale-95',
+                                            'flex flex-col items-center justify-center rounded-tag border-2 border-t-[6px] py-2 transition-colors active:scale-95',
                                             on
-                                                ? 'border-blood-600 bg-blood-600 text-white shadow-lg'
-                                                : 'border-blood-100 bg-blood-50 hover:border-blood-500',
+                                                ? 'border-blood-600 bg-blood-600 text-white shadow-lift'
+                                                : 'border-blood-600 bg-white text-blood-700 hover:bg-blood-50',
                                         )}
                                     >
-                                        <span className="text-xl font-bold tabular-nums md:text-2xl">
+                                        <span className="font-display text-2xl leading-tight font-bold tabular-nums md:text-3xl">
                                             {groupLabel(g)}
                                         </span>
                                         <small
                                             className={cn(
-                                                'mt-0.5 text-[0.7rem]',
+                                                'mt-0.5 text-xs',
                                                 on
                                                     ? 'text-white/85'
                                                     : 'text-blood-700',
@@ -193,7 +195,7 @@ export default function Home({
                         />
 
                         <p
-                            className="mt-3 min-h-10 rounded-xl bg-paper px-3 py-2 text-sm text-muted"
+                            className="mt-3 min-h-10 rounded-control bg-paper px-3 py-2 text-sm text-muted"
                             aria-live="polite"
                         >
                             {group ? (
@@ -241,7 +243,7 @@ export default function Home({
                                 দাতাদের দেখুন
                             </Link>
                         </div>
-                    </div>
+                    </section>
                 </div>
             </section>
 
@@ -250,7 +252,7 @@ export default function Home({
                 className="mx-auto -mt-1 max-w-6xl px-4"
                 aria-label="Numbers"
             >
-                <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-b-card border border-t-0 border-line bg-white text-center shadow-card">
+                <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-b-card border border-t-0 border-line bg-white text-center">
                     {[
                         [stats.ready, 'প্রস্তুত দাতা', 'Ready donors'],
                         [stats.open, 'খোলা অনুরোধ', 'Open requests'],
@@ -263,7 +265,7 @@ export default function Home({
                                     · {en}
                                 </span>
                             </dt>
-                            <dd className="order-1 text-2xl font-bold text-forest-900 tabular-nums">
+                            <dd className="order-1 num text-3xl font-bold text-forest-900">
                                 {bnDigits(n)}
                             </dd>
                         </div>
@@ -288,7 +290,7 @@ export default function Home({
                             সব দেখুন →
                         </Link>
                     </div>
-                    <div className="grid gap-3 md:grid-cols-2">
+                    <div className={rowList}>
                         {openRequests.map((r) => (
                             <RequestCard key={r.code} r={r} />
                         ))}
@@ -324,9 +326,9 @@ export default function Home({
                     ].map((c) => (
                         <li
                             key={c.t}
-                            className="flex gap-3 rounded-card border border-line bg-white p-4 shadow-card"
+                            className="flex gap-3 rounded-card border border-line bg-white p-4"
                         >
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blood-50 text-blood-600">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-blood-50 text-blood-600">
                                 <c.icon className="size-5" />
                             </span>
                             <div>
@@ -386,7 +388,7 @@ export default function Home({
                     লাল রক্তকণিকার (whole blood / RBC) সাধারণ নিয়ম। চূড়ান্ত সিদ্ধান্ত
                     হাসপাতালের ক্রসম্যাচ।
                 </p>
-                <div className="mt-5 overflow-hidden rounded-card border border-line bg-white shadow-card">
+                <div className="mt-5 overflow-hidden rounded-card border border-line bg-white">
                     <table className="w-full text-sm">
                         <thead className="bg-paper text-left text-xs text-muted">
                             <tr>
@@ -406,7 +408,7 @@ export default function Home({
                                 >
                                     <th
                                         scope="row"
-                                        className="px-4 py-2.5 text-left text-base font-bold text-blood-700 tabular-nums"
+                                        className="px-4 py-2.5 text-left font-display text-lg font-bold text-blood-700 tabular-nums"
                                     >
                                         {groupLabel(g)}
                                     </th>
@@ -415,7 +417,7 @@ export default function Home({
                                             {compatible[g].map((d) => (
                                                 <span
                                                     key={d}
-                                                    className="rounded-full bg-forest-50 px-2.5 py-0.5 text-xs font-semibold text-forest-800 tabular-nums"
+                                                    className="rounded-tag border border-line px-2 py-0.5 font-display text-sm font-semibold text-forest-800 tabular-nums"
                                                 >
                                                     {groupLabel(d)}
                                                 </span>
@@ -431,7 +433,7 @@ export default function Home({
 
             {/* 7. Become a donor. */}
             <section className="mx-auto mt-12 max-w-6xl px-4">
-                <div className="grid gap-6 overflow-hidden rounded-3xl bg-amber-soft p-6 md:grid-cols-[1.2fr_1fr] md:items-center md:p-10">
+                <div className="grid gap-6 overflow-hidden rounded-card bg-amber-soft p-6 md:grid-cols-[1.2fr_1fr] md:items-center md:p-10">
                     <div>
                         <p className="text-sm font-semibold text-blood-700">
                             সবুজিয়ানরা, এগিয়ে আসুন · Alumni, step up
@@ -485,7 +487,7 @@ export default function Home({
                         ].map((c) => (
                             <li
                                 key={c.t}
-                                className="flex gap-3 rounded-2xl bg-white/70 p-4"
+                                className="flex gap-3 rounded-card bg-white/70 p-4"
                             >
                                 <c.icon className="mt-0.5 size-5 shrink-0 text-forest-700" />
                                 <div>
@@ -506,7 +508,7 @@ export default function Home({
                 aria-labelledby="faq"
             >
                 <SectionTitle id="faq" bn="প্রায়ই জিজ্ঞাসিত প্রশ্ন" en="Questions" />
-                <div className="mt-5 divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">
+                <div className="mt-5 divide-y divide-line overflow-hidden rounded-card border border-line bg-white">
                     {faq.map((f) => (
                         <details key={f.q_en} className="group">
                             <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-5 py-4 font-semibold text-forest-900 hover:bg-paper [&::-webkit-details-marker]:hidden">

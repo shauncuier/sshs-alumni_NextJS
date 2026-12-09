@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { rowList } from '@/components/cards';
 import { MapPinIcon, TentIcon } from '@/components/icons';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { bnDigits } from '@/lib/blood';
@@ -23,22 +24,22 @@ export function CampRow({ c }: { c: CampCard }) {
     return (
         <Link
             href={`/camps/${c.id}`}
-            className="flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-card transition hover:-translate-y-px"
+            className="flex items-center gap-4 p-4 transition-colors hover:bg-forest-50/60"
         >
             <span
                 className={
                     c.upcoming
-                        ? 'flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-forest-900 text-white'
-                        : 'flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-paper text-muted'
+                        ? 'flex size-16 shrink-0 flex-col items-center justify-center rounded-card bg-forest-900 text-white'
+                        : 'flex size-16 shrink-0 flex-col items-center justify-center rounded-card bg-paper text-muted'
                 }
             >
-                <span className="text-2xl leading-none font-bold">
+                <span className="num text-3xl leading-none font-bold">
                     {bnDigits(c.day)}
                 </span>
                 <span className="text-xs">{c.month}</span>
             </span>
             <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-forest-900">
+                <span className="block truncate font-display text-lg font-semibold text-forest-900">
                     {c.title_bn || c.title}
                 </span>
                 <span className="mt-0.5 flex items-center gap-1 text-sm text-muted">
@@ -75,7 +76,7 @@ export default function Camps({
                     title="শিগগিরই কোনো ক্যাম্প নেই · No camps coming up"
                 />
             ) : (
-                <div className="flex flex-col gap-3">
+                <div className={rowList}>
                     {upcoming.map((c) => (
                         <CampRow key={c.id} c={c} />
                     ))}
@@ -89,7 +90,7 @@ export default function Camps({
                             Past camps
                         </small>
                     </h2>
-                    <div className="flex flex-col gap-3">
+                    <div className={rowList}>
                         {past.map((c) => (
                             <CampRow key={c.id} c={c} />
                         ))}

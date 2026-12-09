@@ -34,8 +34,8 @@ export default function Join(props: Props) {
                             key={s}
                             className={
                                 current
-                                    ? 'flex flex-1 items-center gap-2 rounded-xl bg-forest-900 px-3 py-2 font-semibold text-white'
-                                    : 'flex flex-1 items-center gap-2 rounded-xl bg-white px-3 py-2 text-muted'
+                                    ? 'flex flex-1 items-center gap-2 rounded-control bg-forest-900 px-3 py-2 font-semibold text-white'
+                                    : 'flex flex-1 items-center gap-2 rounded-control bg-white px-3 py-2 text-muted'
                             }
                         >
                             <span className="flex size-6 items-center justify-center rounded-full bg-amber-brand text-xs font-bold text-forest-900">

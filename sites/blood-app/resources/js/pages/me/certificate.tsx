@@ -26,7 +26,7 @@ export default function Certificate(p: Props) {
                     <PrinterIcon className="size-5" /> প্রিন্ট / PDF
                 </Button>
             </div>
-            <article className="certificate relative aspect-[1.414] overflow-hidden rounded-card border-8 border-double border-forest-900 bg-white p-8 text-center shadow-card md:p-12">
+            <article className="certificate relative aspect-[1.414] overflow-hidden rounded-card border-8 border-double border-forest-900 bg-white p-8 text-center md:p-12">
                 <div className="absolute inset-x-0 top-0 h-3 bg-amber-brand" />
                 <p className="text-sm font-semibold tracking-widest text-forest-700 uppercase">
                     প্রাক্তন সবুজিয়ান পরিষদ · Praktan Sabujian Parishad

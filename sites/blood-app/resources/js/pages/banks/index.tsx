@@ -80,7 +80,7 @@ export default function Banks({ banks, filters, districts }: Props) {
                         type="search"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder="নাম বা ঠিকানা"
+                        placeholder="নাম বা ঠিকানা…"
                         aria-label="Search"
                         className="pl-11"
                     />
@@ -105,7 +105,7 @@ export default function Banks({ banks, filters, districts }: Props) {
                             <div className="flex items-start gap-2">
                                 <BuildingIcon className="mt-0.5 size-5 shrink-0 text-forest-600" />
                                 <div className="min-w-0 flex-1">
-                                    <div className="font-semibold text-forest-900">
+                                    <div className="font-display text-lg leading-snug font-semibold text-forest-900">
                                         {b.name_bn || b.name}
                                     </div>
                                     {b.name_bn && (
@@ -123,6 +123,7 @@ export default function Banks({ banks, filters, districts }: Props) {
                                         title="Verified"
                                     >
                                         <CheckIcon className="size-3.5" />
+                                        যাচাই করা
                                     </Pill>
                                 )}
                             </div>

@@ -69,16 +69,16 @@ export default function ShowRequest(props: Props) {
                     }
                 >
                     <div className="flex items-center gap-4">
-                        <span className="flex size-16 items-center justify-center rounded-full rounded-tl-none bg-white text-2xl font-bold text-blood-600">
+                        <span className="flex h-18 w-16 shrink-0 items-center justify-center rounded-tag border-t-8 border-blood-700 bg-white font-display text-3xl font-bold text-blood-700">
                             {groupLabel(r.group)}
                         </span>
                         <div className="flex-1">
-                            <div className="text-xl font-bold">
-                                {groupLabel(r.group)} রক্ত দরকার ·{' '}
+                            <div className="font-display text-2xl leading-tight font-bold">
+                                {groupLabel(r.group)} রক্ত দরকার,{' '}
                                 {bnDigits(r.units)} ব্যাগ
                             </div>
                             <div lang="en" className="text-sm text-white/80">
-                                {r.group} blood needed · {r.units} bag
+                                {r.group} blood needed, {r.units} bag
                                 {r.units > 1 ? 's' : ''}
                             </div>
                         </div>
@@ -112,7 +112,7 @@ export default function ShowRequest(props: Props) {
                         />
                     )}
                     {r.note && (
-                        <p className="rounded-xl bg-paper px-4 py-3 text-sm">
+                        <p className="rounded-control bg-paper px-4 py-3 text-sm">
                             {r.note}
                         </p>
                     )}
@@ -184,7 +184,7 @@ function DonorPanel({
                 {r.contact_phone && (
                     <a
                         href={telHref(r.contact_phone)}
-                        className="flex items-center gap-3 rounded-2xl bg-forest-900 p-4 text-white hover:bg-forest-800"
+                        className="flex items-center gap-3 rounded-card bg-forest-900 p-4 text-white hover:bg-forest-800"
                     >
                         <span className="flex size-11 items-center justify-center rounded-full bg-amber-brand text-forest-900">
                             <PhoneIcon className="size-5" />
@@ -353,7 +353,7 @@ function OwnerPanel({ request: r, responders }: Props) {
                         {responders.map((d) => (
                             <li
                                 key={d.id}
-                                className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3"
+                                className="flex flex-wrap items-center gap-3 rounded-control border border-line p-3"
                             >
                                 {d.group && (
                                     <GroupBadge group={d.group} size="sm" />

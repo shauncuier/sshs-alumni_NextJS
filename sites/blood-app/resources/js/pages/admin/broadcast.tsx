@@ -89,7 +89,7 @@ export default function Broadcast({ districts, remaining, log }: Props) {
                                         )}
                                         onClick={() => toggle(g)}
                                         className={cn(
-                                            'h-10 min-w-12 rounded-full border px-3 font-bold',
+                                            'h-11 min-w-12 rounded-tag border-2 border-t-4 px-3 font-display text-lg font-bold',
                                             form.data.groups.includes(g)
                                                 ? 'border-blood-600 bg-blood-600 text-white'
                                                 : 'border-line bg-white',
@@ -160,7 +160,7 @@ export default function Broadcast({ districts, remaining, log }: Props) {
                             <div className="text-sm text-muted">
                                 জন পাবে · {preview.parts} part · ৳{preview.cost}
                             </div>
-                            <pre className="mt-3 rounded-lg bg-paper p-3 text-xs whitespace-pre-wrap">
+                            <pre className="mt-3 rounded-control bg-paper p-3 text-xs whitespace-pre-wrap">
                                 {preview.text}
                             </pre>
                             {preview.count * preview.parts >

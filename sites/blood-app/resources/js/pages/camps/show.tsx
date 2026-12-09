@@ -61,7 +61,7 @@ export default function Camp({ camp: c, myStatus }: Props) {
                         </p>
                     )}
                     {c.description && (
-                        <p className="rounded-xl bg-paper p-4 text-sm leading-relaxed whitespace-pre-line">
+                        <p className="rounded-control bg-paper p-4 text-sm leading-relaxed whitespace-pre-line">
                             {c.description}
                         </p>
                     )}

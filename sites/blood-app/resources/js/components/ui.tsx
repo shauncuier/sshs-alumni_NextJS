@@ -11,21 +11,19 @@ type Variant =
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-    primary:
-        'bg-blood-600 text-white shadow-sm hover:bg-blood-700 active:bg-blood-700',
-    secondary:
-        'bg-forest-900 text-white shadow-sm hover:bg-forest-800 active:bg-forest-800',
-    amber: 'bg-amber-brand text-forest-900 shadow-sm hover:brightness-95',
+    primary: 'bg-blood-600 text-white hover:bg-blood-700',
+    secondary: 'bg-forest-900 text-white hover:bg-forest-800',
+    amber: 'bg-amber-brand text-forest-900 hover:brightness-95',
     outline:
-        'border border-line bg-white text-ink hover:border-forest-200 hover:bg-forest-50',
+        'border border-line bg-white text-forest-900 hover:border-forest-600',
     ghost: 'text-forest-700 hover:bg-forest-50',
     'danger-outline':
-        'border border-blood-100 bg-white text-blood-600 hover:bg-blood-50',
+        'border border-blood-100 bg-white text-blood-600 hover:border-blood-600',
 };
 const sizes: Record<Size, string> = {
-    sm: 'h-9 px-3 text-sm gap-1.5 rounded-lg',
-    md: 'h-11 px-4 text-[0.95rem] gap-2 rounded-xl',
-    lg: 'h-13 px-6 text-base gap-2 rounded-xl',
+    sm: 'h-10 px-3.5 text-sm gap-1.5',
+    md: 'h-11 px-4 text-[0.95rem] gap-2',
+    lg: 'h-13 px-6 text-base gap-2',
 };
 
 export function buttonClass(
@@ -34,7 +32,7 @@ export function buttonClass(
     className?: string,
 ) {
     return cn(
-        'inline-flex items-center justify-center font-semibold whitespace-nowrap transition select-none disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center rounded-control font-semibold whitespace-nowrap transition-[background-color,border-color,transform] duration-150 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
         className,
@@ -76,7 +74,7 @@ export function Card({
     return (
         <div
             className={cn(
-                'rounded-card border border-line bg-white shadow-card',
+                'rounded-card border border-line bg-white',
                 className,
             )}
             {...props}
@@ -98,12 +96,12 @@ export function PageHeader({
     return (
         <div
             className={cn(
-                'mb-5 flex flex-wrap items-end justify-between gap-3',
+                'mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4',
                 className,
             )}
         >
             <div>
-                <h1 className="text-2xl leading-tight font-bold text-forest-900 md:text-3xl">
+                <h1 className="text-[1.75rem] leading-tight font-bold text-forest-900 md:text-4xl">
                     {title}
                 </h1>
                 {en && (
@@ -156,7 +154,7 @@ export function Field({
 }
 
 const control =
-    'w-full rounded-xl border border-line bg-white px-3.5 text-base text-ink placeholder:text-muted/70 transition focus:border-forest-600 focus:ring-2 focus:ring-forest-100 focus:outline-none aria-invalid:border-blood-500';
+    'w-full rounded-control border border-line bg-white px-3.5 text-base text-ink placeholder:text-muted/70 transition-colors focus:border-forest-600 focus:ring-3 focus:ring-forest-100 focus:outline-none aria-invalid:border-blood-500';
 
 export function Input({ className, ...props }: React.ComponentProps<'input'>) {
     return <input className={cn(control, 'h-12', className)} {...props} />;
@@ -193,16 +191,16 @@ export function Alert({
     className?: string;
 }) {
     const tones = {
-        info: 'border-forest-100 bg-forest-50 text-forest-800',
-        success: 'border-forest-200 bg-forest-50 text-forest-800',
-        warning: 'border-amber-brand/40 bg-amber-soft text-ink',
-        error: 'border-blood-100 bg-blood-50 text-blood-700',
+        info: 'border-forest-600 bg-forest-50 text-forest-800',
+        success: 'border-forest-600 bg-forest-50 text-forest-800',
+        warning: 'border-amber-brand bg-amber-soft text-ink',
+        error: 'border-blood-600 bg-blood-50 text-blood-700',
     };
     return (
         <div
             role={tone === 'error' ? 'alert' : 'status'}
             className={cn(
-                'rounded-xl border px-4 py-3 text-sm',
+                'rounded-control border-l-4 px-4 py-3 text-sm',
                 tones[tone],
                 className,
             )}
@@ -222,11 +220,15 @@ export function EmptyState({
     children?: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line bg-white px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-card border border-line bg-white px-6 py-12 text-center">
             {icon && (
-                <div className="text-forest-200 [&_svg]:size-10">{icon}</div>
+                <div className="flex size-14 items-center justify-center rounded-full bg-forest-50 text-forest-600 [&_svg]:size-7">
+                    {icon}
+                </div>
             )}
-            <div className="font-semibold text-forest-900">{title}</div>
+            <div className="font-display text-lg font-semibold text-forest-900">
+                {title}
+            </div>
             {children && (
                 <div className="max-w-md text-sm text-muted">{children}</div>
             )}
@@ -248,19 +250,19 @@ export function StatTile({
     const tones = {
         forest: 'text-forest-900',
         blood: 'text-blood-600',
-        amber: 'text-[#a87900]',
+        amber: 'text-amber-ink',
     };
     return (
         <Card className="px-4 py-3.5">
             <div
                 className={cn(
-                    'text-2xl font-bold tabular-nums md:text-3xl',
+                    'num text-3xl leading-none font-bold md:text-4xl',
                     tones[tone],
                 )}
             >
                 {value}
             </div>
-            <div className="mt-0.5 text-sm font-medium text-ink">{label}</div>
+            <div className="mt-2 text-sm font-medium text-ink">{label}</div>
             {en && (
                 <small lang="en" className="text-xs">
                     {en}
