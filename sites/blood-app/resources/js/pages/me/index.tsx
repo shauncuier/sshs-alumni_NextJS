@@ -21,6 +21,7 @@ import {
     Input,
     Pill,
     buttonClass,
+    HeroBand,
 } from '@/components/ui';
 import { bnDigits, groupLabel } from '@/lib/blood';
 import { cn } from '@/lib/utils';
@@ -74,25 +75,25 @@ export default function Me(props: Props) {
     return (
         <div className="mx-auto max-w-4xl px-4 py-6 md:py-10">
             <Head title="আমার পাতা" />
-            <div className="mb-6 flex items-center gap-4">
+            <HeroBand className="flex items-center gap-4">
                 {p && <GroupBadge group={p.group} size="lg" muted={!p.ready} />}
                 <div className="min-w-0 flex-1">
-                    <h1 className="truncate text-2xl font-bold text-forest-900">
+                    <h1 className="truncate text-2xl font-bold text-white md:text-3xl">
                         {user.name_bn || user.name}
                     </h1>
-                    <p className="text-sm text-muted">
+                    <p className="mt-0.5 text-sm text-white/80">
                         {user.batch && <>এসএসসি {bnDigits(user.batch)} · </>}
                         {p
                             ? `${p.district_name}${p.area ? `, ${p.area}` : ''}`
                             : 'রক্তদাতা তালিকায় নেই'}
                         {props.isMember && (
-                            <Pill className="ml-2 bg-forest-50 text-forest-700">
+                            <Pill className="ml-2 bg-white/15 text-white">
                                 সদস্য
                             </Pill>
                         )}
                     </p>
                 </div>
-            </div>
+            </HeroBand>
 
             {!p ? (
                 <Card className="p-6 text-center">

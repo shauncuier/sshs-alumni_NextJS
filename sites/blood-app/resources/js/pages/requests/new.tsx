@@ -91,6 +91,7 @@ function RequestForm({
         <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
             <Head title="রক্তের অনুরোধ" />
             <PageHeader
+                width="max-w-2xl"
                 title={target ? 'একজনকে অনুরোধ' : 'রক্তের অনুরোধ'}
                 en={
                     target

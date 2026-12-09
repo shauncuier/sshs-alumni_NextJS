@@ -62,7 +62,7 @@ export default function AdminCamps({
     return (
         <>
             <Head title="ক্যাম্প · অ্যাডমিন" />
-            <PageHeader title="রক্তদান ক্যাম্প" en="Camps">
+            <PageHeader plain title="রক্তদান ক্যাম্প" en="Camps">
                 <Button onClick={() => setEditing('new')}>+ নতুন ক্যাম্প</Button>
             </PageHeader>
             {editing && (

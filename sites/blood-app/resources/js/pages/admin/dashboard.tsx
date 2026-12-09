@@ -43,7 +43,7 @@ export default function Dashboard({
     return (
         <>
             <Head title="অ্যাডমিন" />
-            <PageHeader title="ড্যাশবোর্ড" en="Dashboard" />
+            <PageHeader plain title="ড্যাশবোর্ড" en="Dashboard" />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile
                     label="তালিকাভুক্ত দাতা"

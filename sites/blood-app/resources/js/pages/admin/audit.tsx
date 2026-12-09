@@ -85,6 +85,7 @@ export default function Audit({
         <>
             <Head title="লগ · অ্যাডমিন" />
             <PageHeader
+                plain
                 title="অডিট লগ"
                 en={`Everything everyone did · ${entries.total}`}
             />

@@ -47,7 +47,11 @@ export default function Eligibility() {
     return (
         <div className="mx-auto max-w-3xl px-4 py-6 md:py-10">
             <Head title="কে রক্ত দিতে পারেন" />
-            <PageHeader title="কে রক্ত দিতে পারেন?" en="Who can give blood?" />
+            <PageHeader
+                width="max-w-3xl"
+                title="কে রক্ত দিতে পারেন?"
+                en="Who can give blood?"
+            />
             <div className="grid gap-4 md:grid-cols-2">
                 <Card className="p-5">
                     <h2 className="mb-3 font-bold text-forest-800">

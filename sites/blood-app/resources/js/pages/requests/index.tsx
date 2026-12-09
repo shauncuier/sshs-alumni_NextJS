@@ -25,7 +25,7 @@ export default function Requests({
                 title="রক্তের অনুরোধ"
                 en="Blood requests — tap one to help"
             >
-                <ButtonLink href="/requests/new">
+                <ButtonLink href="/requests/new" variant="outline">
                     <DropPlusIcon className="size-5" /> নতুন অনুরোধ
                 </ButtonLink>
             </PageHeader>

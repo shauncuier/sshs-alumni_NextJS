@@ -53,7 +53,11 @@ export default function AdminBanks({
     return (
         <>
             <Head title="ব্লাড ব্যাংক · অ্যাডমিন" />
-            <PageHeader title="ব্লাড ব্যাংক ও হাসপাতাল" en={`Banks · ${banks.length}`}>
+            <PageHeader
+                plain
+                title="ব্লাড ব্যাংক ও হাসপাতাল"
+                en={`Banks · ${banks.length}`}
+            >
                 <Button onClick={() => setEditing('new')}>+ নতুন</Button>
             </PageHeader>
             {editing && (

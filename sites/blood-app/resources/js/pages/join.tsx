@@ -20,6 +20,7 @@ export default function Join(props: Props) {
         <div className="mx-auto max-w-xl px-4 py-6 md:py-10">
             <Head title="রক্তদাতা হোন" />
             <PageHeader
+                width="max-w-xl"
                 title="রক্তদাতা হোন"
                 en="Become a donor — takes a minute"
             />

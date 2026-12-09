@@ -46,7 +46,7 @@ export default function AdminDonors({ filters, donors, counts }: Props) {
     return (
         <>
             <Head title="রক্তদাতা · অ্যাডমিন" />
-            <PageHeader title="রক্তদাতা" en={`Donors · ${donors.total}`} />
+            <PageHeader plain title="রক্তদাতা" en={`Donors · ${donors.total}`} />
             <div className="mb-4 flex flex-wrap gap-2">
                 <FilterTabs
                     value={filters.show}

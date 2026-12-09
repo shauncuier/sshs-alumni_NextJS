@@ -69,7 +69,11 @@ export default function Camps({
     return (
         <div className="mx-auto max-w-3xl px-4 py-6 md:py-10">
             <Head title="রক্তদান ক্যাম্প" />
-            <PageHeader title="রক্তদান ক্যাম্প" en="Blood donation camps" />
+            <PageHeader
+                width="max-w-3xl"
+                title="রক্তদান ক্যাম্প"
+                en="Blood donation camps"
+            />
             {upcoming.length === 0 ? (
                 <EmptyState
                     icon={<TentIcon />}

@@ -7,7 +7,7 @@ import {
     PhoneIcon,
     UserIcon,
 } from '@/components/icons';
-import { Alert, Button, Card, buttonClass } from '@/components/ui';
+import { Alert, Button, Card, HeroBand, buttonClass } from '@/components/ui';
 import { bnDigits, telHref } from '@/lib/blood';
 import type { CampCard } from './index';
 
@@ -27,23 +27,23 @@ export default function Camp({ camp: c, myStatus }: Props) {
     return (
         <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
             <Head title={c.title_bn || c.title} />
-            <Link
-                href="/camps"
-                className="mb-3 inline-block text-sm text-forest-700 hover:underline"
-            >
-                ← সব ক্যাম্প
-            </Link>
+            <HeroBand width="max-w-2xl">
+                <Link
+                    href="/camps"
+                    className="mb-3 inline-block text-sm text-white/80 hover:text-white hover:underline"
+                >
+                    ← সব ক্যাম্প
+                </Link>
+                <h1 className="text-[1.875rem] leading-tight font-bold md:text-[2.5rem]">
+                    {c.title_bn || c.title}
+                </h1>
+                {c.title_bn && (
+                    <p lang="en" className="mt-1 text-white/75">
+                        {c.title}
+                    </p>
+                )}
+            </HeroBand>
             <Card className="overflow-hidden">
-                <div className="bg-forest-900 p-5 text-white">
-                    <h1 className="text-2xl font-bold">
-                        {c.title_bn || c.title}
-                    </h1>
-                    {c.title_bn && (
-                        <p lang="en" className="text-forest-200">
-                            {c.title}
-                        </p>
-                    )}
-                </div>
                 <div className="flex flex-col gap-3 p-5">
                     <Row icon={<CalendarIcon />}>{c.date}</Row>
                     <Row icon={<ClockIcon />}>{c.time}</Row>

@@ -68,6 +68,7 @@ export default function Broadcast({ districts, remaining, log }: Props) {
         <>
             <Head title="এসএমএস · অ্যাডমিন" />
             <PageHeader
+                plain
                 title="এসএমএস পাঠান"
                 en={`Broadcast SMS · ${remaining} left today`}
             />

@@ -81,30 +81,76 @@ export function Card({
     );
 }
 
+/**
+ * Full-width red band under the site header, same look as the home hero.
+ * Breaks out of the page container; `width` must match that container.
+ */
+export function HeroBand({
+    width = 'max-w-4xl',
+    className,
+    children,
+}: {
+    width?: string;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="mx-[calc(50%-50vw)] -mt-6 mb-6 rounded-b-[2rem] bg-linear-to-br from-blood-600 via-blood-700 to-[#5a0c16] text-white md:-mt-10 md:mb-8 md:rounded-b-[3rem]">
+            <div
+                className={cn(
+                    'mx-auto px-4 pt-6 pb-8 md:pt-10 md:pb-12',
+                    width,
+                    className,
+                )}
+            >
+                {children}
+            </div>
+        </div>
+    );
+}
+
 export function PageHeader({
     title,
     en,
     children,
     className,
+    width,
+    plain = false,
 }: {
     title: React.ReactNode;
     en?: React.ReactNode;
     children?: React.ReactNode;
     className?: string;
+    /** Max width of the page container, so the band's text lines up with the page. */
+    width?: string;
+    /** Admin pages: no band, just the title. */
+    plain?: boolean;
 }) {
-    return (
+    const inner = (
         <div
             className={cn(
-                'mb-6 flex flex-wrap items-end justify-between gap-3',
+                'flex flex-wrap items-end justify-between gap-3',
+                plain && 'mb-6',
                 className,
             )}
         >
             <div>
-                <h1 className="text-[1.875rem] leading-tight font-bold text-forest-900 md:text-[2.5rem]">
+                <h1
+                    className={cn(
+                        'text-[1.875rem] leading-tight font-bold md:text-[2.5rem]',
+                        plain ? 'text-forest-900' : 'text-white',
+                    )}
+                >
                     {title}
                 </h1>
                 {en && (
-                    <p lang="en" className="mt-0.5 text-sm text-muted">
+                    <p
+                        lang="en"
+                        className={cn(
+                            'mt-1 text-sm',
+                            plain ? 'text-muted' : 'text-white/75 md:text-base',
+                        )}
+                    >
                         {en}
                     </p>
                 )}
@@ -112,6 +158,7 @@ export function PageHeader({
             {children}
         </div>
     );
+    return plain ? inner : <HeroBand width={width}>{inner}</HeroBand>;
 }
 
 export function Field({

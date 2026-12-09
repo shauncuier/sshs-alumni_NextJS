@@ -25,7 +25,7 @@ export default function Settings({ values, smsMode }: Props) {
     return (
         <>
             <Head title="সেটিংস · অ্যাডমিন" />
-            <PageHeader title="সেটিংস" en="Settings" />
+            <PageHeader plain title="সেটিংস" en="Settings" />
             {smsMode !== 'live' && (
                 <Alert tone="warning" className="mb-4">
                     SMS mode: <b>{smsMode}</b> — কোনো আসল এসএমএস যাচ্ছে না।

@@ -33,7 +33,11 @@ export default function AdminRequests({ filters, requests }: Props) {
     return (
         <>
             <Head title="অনুরোধ · অ্যাডমিন" />
-            <PageHeader title="অনুরোধ" en={`Requests · ${requests.total}`} />
+            <PageHeader
+                plain
+                title="অনুরোধ"
+                en={`Requests · ${requests.total}`}
+            />
             <div className="mb-4 flex flex-wrap gap-2">
                 <FilterTabs
                     value={filters.status}

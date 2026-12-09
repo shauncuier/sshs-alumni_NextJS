@@ -35,6 +35,7 @@ export default function Leaderboard({
         <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
             <Head title="শীর্ষ রক্তদাতা" />
             <PageHeader
+                width="max-w-2xl"
                 title="শীর্ষ রক্তদাতা"
                 en="Top donors — only those who chose to be listed"
             />
