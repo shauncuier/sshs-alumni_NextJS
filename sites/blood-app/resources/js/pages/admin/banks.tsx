@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SmallBtn, Table } from '@/components/admin';
 import { DistrictSelect } from '@/components/blood';
 import {
@@ -155,6 +155,18 @@ function BankForm({
             : blank,
     );
     const e = form.errors;
+    // The list is long, so the form can open far above the row that was clicked: bring it into view.
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const reduce = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        ).matches;
+        box.current?.scrollIntoView({
+            behavior: reduce ? 'auto' : 'smooth',
+            block: 'start',
+        });
+        box.current?.querySelector('input')?.focus({ preventScroll: true });
+    }, []);
     const submit = (ev: React.FormEvent) => {
         ev.preventDefault();
         const opts = { preserveScroll: true, onSuccess: onDone };
@@ -162,113 +174,131 @@ function BankForm({
         else form.post('/admin/banks', opts);
     };
     return (
-        <Card className="mb-5 p-5">
-            <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-                <Field label="নাম (English)" htmlFor="b-name" error={e.name}>
-                    <Input
-                        id="b-name"
-                        value={form.data.name}
-                        onChange={(x) => form.setData('name', x.target.value)}
-                        required
-                    />
-                </Field>
-                <Field label="নাম (বাংলা)" htmlFor="b-name-bn" error={e.name_bn}>
-                    <Input
-                        id="b-name-bn"
-                        value={form.data.name_bn}
-                        onChange={(x) =>
-                            form.setData('name_bn', x.target.value)
-                        }
-                    />
-                </Field>
-                <Field label="ধরন" htmlFor="b-type" error={e.type}>
-                    <Select
-                        id="b-type"
-                        value={form.data.type}
-                        onChange={(x) => form.setData('type', x.target.value)}
+        <div ref={box} className="scroll-mt-24">
+            <Card className="mb-5 p-5">
+                <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+                    <Field label="নাম (English)" htmlFor="b-name" error={e.name}>
+                        <Input
+                            id="b-name"
+                            value={form.data.name}
+                            onChange={(x) =>
+                                form.setData('name', x.target.value)
+                            }
+                            required
+                        />
+                    </Field>
+                    <Field
+                        label="নাম (বাংলা)"
+                        htmlFor="b-name-bn"
+                        error={e.name_bn}
                     >
-                        <option value="hospital">হাসপাতাল</option>
-                        <option value="blood_bank">ব্লাড ব্যাংক</option>
-                        <option value="organization">সংগঠন</option>
-                    </Select>
-                </Field>
-                <Field label="জেলা" htmlFor="b-district" error={e.district}>
-                    <DistrictSelect
-                        id="b-district"
-                        districts={districts}
-                        value={form.data.district}
-                        onChange={(d) => form.setData('district', d)}
-                    />
-                </Field>
-                <Field label="ঠিকানা" htmlFor="b-address" error={e.address}>
-                    <Input
-                        id="b-address"
-                        value={form.data.address}
-                        onChange={(x) =>
-                            form.setData('address', x.target.value)
-                        }
-                    />
-                </Field>
-                <Field
-                    label="ফোন (কমা দিয়ে)"
-                    htmlFor="b-phones"
-                    error={e.phones}
-                >
-                    <Input
-                        id="b-phones"
-                        value={form.data.phones}
-                        onChange={(x) => form.setData('phones', x.target.value)}
-                    />
-                </Field>
-                <Field label="সময়" htmlFor="b-hours" error={e.hours}>
-                    <Input
-                        id="b-hours"
-                        value={form.data.hours}
-                        onChange={(x) => form.setData('hours', x.target.value)}
-                        placeholder="9 AM – 5 PM"
-                    />
-                </Field>
-                <Field label="ম্যাপ লিংক" htmlFor="b-map" error={e.map_url}>
-                    <Input
-                        id="b-map"
-                        type="url"
-                        value={form.data.map_url}
-                        onChange={(x) =>
-                            form.setData('map_url', x.target.value)
-                        }
-                        placeholder="https://maps.google.com/..."
-                    />
-                </Field>
-                <div className="flex flex-wrap gap-4 text-sm md:col-span-2">
-                    {(
-                        [
-                            ['is_24h', '২৪ ঘণ্টা খোলা'],
-                            ['verified', 'যাচাই করা'],
-                            ['active', 'সাইটে দেখান'],
-                        ] as const
-                    ).map(([k, l]) => (
-                        <label key={k} className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                className="size-4 accent-forest-700"
-                                checked={form.data[k]}
-                                onChange={(x) =>
-                                    form.setData(k, x.target.checked)
-                                }
-                            />{' '}
-                            {l}
-                        </label>
-                    ))}
-                </div>
-                <div className="flex gap-2 md:col-span-2">
-                    <Button type="submit" disabled={form.processing}>
-                        সংরক্ষণ
-                    </Button>
-                    <Button type="button" variant="outline" onClick={onDone}>
-                        বাতিল
-                    </Button>
-                </div>
-            </form>
-        </Card>
+                        <Input
+                            id="b-name-bn"
+                            value={form.data.name_bn}
+                            onChange={(x) =>
+                                form.setData('name_bn', x.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field label="ধরন" htmlFor="b-type" error={e.type}>
+                        <Select
+                            id="b-type"
+                            value={form.data.type}
+                            onChange={(x) =>
+                                form.setData('type', x.target.value)
+                            }
+                        >
+                            <option value="hospital">হাসপাতাল</option>
+                            <option value="blood_bank">ব্লাড ব্যাংক</option>
+                            <option value="organization">সংগঠন</option>
+                        </Select>
+                    </Field>
+                    <Field label="জেলা" htmlFor="b-district" error={e.district}>
+                        <DistrictSelect
+                            id="b-district"
+                            districts={districts}
+                            value={form.data.district}
+                            onChange={(d) => form.setData('district', d)}
+                        />
+                    </Field>
+                    <Field label="ঠিকানা" htmlFor="b-address" error={e.address}>
+                        <Input
+                            id="b-address"
+                            value={form.data.address}
+                            onChange={(x) =>
+                                form.setData('address', x.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="ফোন (কমা দিয়ে)"
+                        htmlFor="b-phones"
+                        error={e.phones}
+                    >
+                        <Input
+                            id="b-phones"
+                            value={form.data.phones}
+                            onChange={(x) =>
+                                form.setData('phones', x.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field label="সময়" htmlFor="b-hours" error={e.hours}>
+                        <Input
+                            id="b-hours"
+                            value={form.data.hours}
+                            onChange={(x) =>
+                                form.setData('hours', x.target.value)
+                            }
+                            placeholder="9 AM – 5 PM"
+                        />
+                    </Field>
+                    <Field label="ম্যাপ লিংক" htmlFor="b-map" error={e.map_url}>
+                        <Input
+                            id="b-map"
+                            type="url"
+                            value={form.data.map_url}
+                            onChange={(x) =>
+                                form.setData('map_url', x.target.value)
+                            }
+                            placeholder="https://maps.google.com/..."
+                        />
+                    </Field>
+                    <div className="flex flex-wrap gap-4 text-sm md:col-span-2">
+                        {(
+                            [
+                                ['is_24h', '২৪ ঘণ্টা খোলা'],
+                                ['verified', 'যাচাই করা'],
+                                ['active', 'সাইটে দেখান'],
+                            ] as const
+                        ).map(([k, l]) => (
+                            <label key={k} className="flex items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    className="size-4 accent-forest-700"
+                                    checked={form.data[k]}
+                                    onChange={(x) =>
+                                        form.setData(k, x.target.checked)
+                                    }
+                                />{' '}
+                                {l}
+                            </label>
+                        ))}
+                    </div>
+                    <div className="flex gap-2 md:col-span-2">
+                        <Button type="submit" disabled={form.processing}>
+                            সংরক্ষণ
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onDone}
+                        >
+                            বাতিল
+                        </Button>
+                    </div>
+                </form>
+            </Card>
+        </div>
     );
 }
