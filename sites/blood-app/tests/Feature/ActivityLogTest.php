@@ -85,3 +85,9 @@ it('shows the log to admins with filters', function () {
             ->where('entries.data.0.phone', $u->phone));
     $this->actingAs(person(['role' => 'moderator']))->get('/admin/audit')->assertForbidden();
 });
+
+it('logs a used or bad sign-in link as a failure', function () {
+    $this->get('/login/link/not-a-real-token')->assertRedirect();
+    expect(lastLog())->action->toBe('login.link')->result->toBe('error')
+        ->and(lastLog()->details['error'])->toContain('expired');
+});

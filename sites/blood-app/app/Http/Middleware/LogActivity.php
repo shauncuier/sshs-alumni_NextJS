@@ -56,10 +56,17 @@ class LogActivity
         $subject = collect($route->parameters())->first(fn ($p) => $p instanceof Model);
         $details = $this->clean(Arr::except($request->all(), self::SECRET));
 
-        $errors = $request->hasSession() ? $request->session()->get('errors') : null;
-        $failed = $errors && method_exists($errors, 'any') && $errors->any();
-        if ($failed) {
+        // Only what this request flashed: form errors, or an error message the page shows.
+        $session = $request->hasSession() ? $request->session() : null;
+        $fresh = $session ? (array) $session->get('_flash.new', []) : [];
+        $errors = in_array('errors', $fresh, true) ? $session->get('errors') : null;
+        $failed = false;
+        if ($errors && method_exists($errors, 'any') && $errors->any()) {
+            $failed = true;
             $details['error'] = $errors->getBag('default')->first();
+        } elseif (in_array('error', $fresh, true)) {
+            $failed = true;
+            $details['error'] = (string) $session->get('error');
         }
         if ($response->getStatusCode() >= 400) {
             $failed = true;
