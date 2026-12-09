@@ -4,6 +4,7 @@ import {
     DropIcon,
     DropPlusIcon,
     ListIcon,
+    LogOutIcon,
     SearchIcon,
     ShieldIcon,
     UserIcon,
@@ -113,17 +114,32 @@ export default function PublicLayout({
                             </Link>
                         )}
                         {user ? (
-                            <Link
-                                href="/me"
-                                className="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 text-sm font-medium text-white hover:bg-white/15"
-                            >
-                                <span className="flex size-7 items-center justify-center rounded-full bg-amber-brand text-xs font-bold text-forest-900">
-                                    {(user.name_bn || user.name).slice(0, 1)}
-                                </span>
-                                <span className="hidden max-w-32 truncate sm:inline">
-                                    {user.name_bn || user.name}
-                                </span>
-                            </Link>
+                            <>
+                                <Link
+                                    href="/me"
+                                    className="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 text-sm font-medium text-white hover:bg-white/15"
+                                >
+                                    <span className="flex size-7 items-center justify-center rounded-full bg-amber-brand text-xs font-bold text-forest-900">
+                                        {(user.name_bn || user.name).slice(
+                                            0,
+                                            1,
+                                        )}
+                                    </span>
+                                    <span className="hidden max-w-32 truncate sm:inline">
+                                        {user.name_bn || user.name}
+                                    </span>
+                                </Link>
+                                <Link
+                                    href="/logout"
+                                    method="post"
+                                    as="button"
+                                    aria-label="Sign out"
+                                    title="সাইন আউট · Sign out"
+                                    className="flex size-9 items-center justify-center rounded-lg text-forest-100 hover:bg-white/10 hover:text-white"
+                                >
+                                    <LogOutIcon className="size-4.5" />
+                                </Link>
+                            </>
                         ) : (
                             <Link
                                 href="/login"

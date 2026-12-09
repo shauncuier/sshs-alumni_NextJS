@@ -5,6 +5,7 @@ import {
     ChartIcon,
     DropIcon,
     ListIcon,
+    LogOutIcon,
     MessageIcon,
     SettingsIcon,
     ShieldIcon,
@@ -110,6 +111,21 @@ export default function AdminLayout({
                             </Link>
                         );
                     })}
+                    <Link
+                        href="/logout"
+                        method="post"
+                        as="button"
+                        className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-white/10 hover:text-white md:mt-4"
+                    >
+                        <LogOutIcon className="size-4.5" />
+                        সাইন আউট
+                        <small
+                            lang="en"
+                            className="hidden !text-forest-200 lg:inline"
+                        >
+                            Sign out
+                        </small>
+                    </Link>
                 </nav>
             </aside>
             <main className="min-w-0 px-4 py-6 md:px-8">{children}</main>
