@@ -112,6 +112,9 @@ class ImportLegacy extends Command
                         'note' => $r->note ?: null,
                         'target_user_id' => $target,
                         'status' => $past ? 'expired' : ($r->status === 'open' ? 'open' : 'closed'),
+                        // The old app already texted donors: never escalate (re-text) these.
+                        'escalation_level' => (int) config('blood.requests.max_escalations', 2) + 1,
+                        'last_escalated_at' => $r->created_at,
                         'notified_count' => $r->notified,
                         'texted_count' => $r->texted,
                         'ip_hash' => $r->ip_hash,

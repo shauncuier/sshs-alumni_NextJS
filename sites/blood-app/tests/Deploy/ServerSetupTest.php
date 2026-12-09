@@ -1,6 +1,11 @@
 <?php
 
+use App\Models\BloodRequest;
+use App\Models\DonorProfile;
+use App\Models\Setting;
+use App\Models\User;
 use Dotenv\Dotenv;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /** An old-app config file with awkward characters in every secret. */
@@ -90,5 +95,51 @@ it('renames the old app tables to legacy_* and back on rollback', function () {
     } finally {
         Schema::dropIfExists('rate_limits');
         Schema::dropIfExists('legacy_rate_limits');
+    }
+});
+
+it('never re-texts donors for requests imported from the old app', function () {
+    $this->artisan('migrate');
+    Schema::dropIfExists('legacy_blood_requests');
+    Schema::create('legacy_blood_requests', function ($t) {
+        $t->increments('id');
+        $t->string('blood_group', 3);
+        $t->unsignedTinyInteger('units');
+        $t->string('hospital');
+        $t->string('district');
+        $t->date('needed_by');
+        $t->string('contact_name');
+        $t->string('contact_phone');
+        $t->string('note')->default('');
+        $t->string('target')->nullable();
+        $t->unsignedSmallInteger('notified')->default(0);
+        $t->unsignedSmallInteger('texted')->default(0);
+        $t->string('status')->default('open');
+        $t->char('ip_hash', 64);
+        $t->dateTime('created_at');
+    });
+    DB::table('legacy_blood_requests')->insert([
+        'blood_group' => 'O-', 'units' => 1, 'hospital' => 'Legacy Hospital', 'district' => 'chattogram',
+        'needed_by' => now()->addDays(3)->toDateString(), 'contact_name' => 'Old Seeker', 'contact_phone' => '01766000001',
+        'notified' => 12, 'texted' => 12, 'status' => 'open', 'ip_hash' => str_repeat('a', 64), 'created_at' => now()->subHours(4),
+    ]);
+    $donor = User::create(['phone' => '01766000002', 'name' => 'Ready O-', 'source' => 'signup', 'phone_verified_at' => now()]);
+    DonorProfile::create(['user_id' => $donor->id, 'blood_group' => 'O-', 'district' => 'chattogram', 'available' => true, 'verified_at' => now()]);
+
+    try {
+        $this->artisan('blood:import-legacy', ['--force' => true])->assertSuccessful();
+        $r = BloodRequest::where('hospital', 'Legacy Hospital')->firstOrFail();
+        expect($r->status)->toBe('open');
+
+        $this->artisan('requests:tick')->assertSuccessful();
+        expect(sms()->to('01766000002', 'request'))->toBeEmpty()
+            ->and($r->fresh()->escalation_level)->toBeGreaterThan((int) config('blood.requests.max_escalations'));
+    } finally {
+        BloodRequest::where('hospital', 'Legacy Hospital')->delete();
+        DonorProfile::where('user_id', $donor->id)->delete();
+        $donor->delete();
+        User::where('phone', '01766000001')->delete();
+        Setting::where('key', 'legacy_imported_at')->delete();
+        Schema::dropIfExists('legacy_blood_requests');
     }
 });
