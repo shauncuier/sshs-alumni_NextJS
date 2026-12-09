@@ -69,17 +69,57 @@ class SystemController extends Controller
         return back()->with('success', "{$sent} জনকে পাঠানো হয়েছে। / Sent to {$sent}.");
     }
 
-    public function audit(): Response
+    /** Every action on the site: who, what, result, device. Filter by person, kind, failures, day. */
+    public function audit(Request $request): Response
     {
+        $kinds = [
+            'login' => ['login.', 'legacy.', 'logout'],
+            'requests' => ['requests.', 'request.'],
+            'profile' => ['me.', 'join.'],
+            'camps' => ['camps.'],
+            'admin' => ['admin.', 'donor.', 'bank.', 'camp.', 'settings.', 'sms.', 'user.'],
+        ];
+        $kind = array_key_exists((string) $request->query('kind'), $kinds) ? $request->query('kind') : null;
+        $errors = $request->boolean('errors');
+        $q = trim((string) $request->query('q'));
+        $digits = Blood::asciiDigits($q);
+        $day = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('day')) ? $request->query('day') : null;
+
+        $page = AuditLog::with('user')
+            ->when($kind, fn ($w) => $w->where(function ($x) use ($kinds, $kind) {
+                foreach ($kinds[$kind] as $prefix) {
+                    $x->orWhere('action', 'like', $prefix.'%');
+                }
+            }))
+            ->when($errors, fn ($w) => $w->where('result', 'error'))
+            ->when($day, fn ($w) => $w->whereDate('created_at', $day))
+            ->when($q !== '', fn ($w) => $w->where(function ($x) use ($q, $digits) {
+                $x->whereHas('user', fn ($u) => $u->where('name', 'like', "%$q%")->orWhere('name_bn', 'like', "%$q%")
+                    ->when($digits !== '', fn ($u) => $u->orWhere('phone', 'like', "%$digits%")))
+                    ->orWhere('action', 'like', "%$q%")
+                    ->when($digits !== '' && strlen($digits) >= 4, fn ($d) => $d->orWhere('details', 'like', "%$digits%"));
+            }))
+            ->latest('id')->paginate(50)->withQueryString();
+
         return Inertia::render('admin/audit', [
-            'entries' => AuditLog::with('user')->latest('id')->limit(200)->get()->map(fn (AuditLog $a) => [
-                'id' => $a->id,
-                'who' => $a->user?->displayName() ?? 'system',
-                'action' => $a->action,
-                'subject' => $a->subject_type ? $a->subject_type.' #'.$a->subject_id : null,
-                'details' => $a->details,
-                'at' => $a->created_at->format('j M Y, g:i A'),
-            ]),
+            'filters' => ['kind' => $kind, 'errors' => $errors, 'q' => $q, 'day' => $day],
+            'entries' => [
+                'data' => collect($page->items())->map(fn (AuditLog $a) => [
+                    'id' => $a->id,
+                    'who' => $a->user?->displayName(),
+                    'phone' => $a->user?->phone ?? ($a->details['phone'] ?? null),
+                    'role' => $a->user?->role,
+                    'action' => $a->action,
+                    'subject' => $a->subject_type ? $a->subject_type.' #'.$a->subject_id : null,
+                    'details' => $a->details,
+                    'result' => $a->result,
+                    'device' => $a->device,
+                    'ip' => $a->ip_hash ? substr($a->ip_hash, 0, 8) : null,
+                    'at' => $a->created_at->format('j M Y, g:i:s A'),
+                ]),
+                'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(),
+                'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl(),
+            ],
         ]);
     }
 
