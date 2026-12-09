@@ -60,6 +60,8 @@ class RequestController extends Controller
                 'contact_name' => $user?->name_bn ?: $user?->name ?? '',
                 'contact_phone' => $user?->phone ?? '',
             ],
+            // A request from this number goes out without an SMS code.
+            'verifiedPhone' => $user?->phone_verified_at ? $user->phone : null,
             'target' => $target,
             'pending' => $pending ? ['contact_phone' => $pending['contact_phone'], 'patient_group' => $pending['patient_group'], 'hospital' => $pending['hospital']] : null,
             'banks' => BloodBank::where('active', true)->orderBy('name')->get(['id', 'name', 'name_bn', 'district']),
@@ -98,14 +100,15 @@ class RequestController extends Controller
 
         $this->checkLimits($request, $data['contact_phone']);
 
+        // Sent at once only when the contact number is the signed-in person's own verified number.
         $user = $request->user();
-        if ($user) {
+        if ($user && $user->phone_verified_at && $user->phone === $data['contact_phone']) {
             $r = $manager->create($data, $user, Client::ipHash($request));
 
             return redirect()->route('requests.show', $r->code)->with('success', 'অনুরোধ পাঠানো হয়েছে। / Request sent.');
         }
 
-        // Not signed in: confirm the contact number by SMS code first.
+        // Any other number (guest, or a signed-in person giving another number): SMS code first.
         $error = $otp->send($data['contact_phone'], Client::ipHash($request));
         if ($error) {
             throw ValidationException::withMessages(['contact_phone' => $error['error'] === 'wait'
@@ -117,7 +120,7 @@ class RequestController extends Controller
         return redirect()->route('requests.create')->with('success', 'কোড পাঠানো হয়েছে / Code sent');
     }
 
-    /** Guest step 2: the SMS code proves the contact number; then the request is created. */
+    /** Step 2: the SMS code proves the contact number; then the request is created. */
     public function confirm(Request $request, Otp $otp, RequestManager $manager): RedirectResponse
     {
         $pending = $request->session()->get('pending_request');
@@ -131,13 +134,19 @@ class RequestController extends Controller
             throw ValidationException::withMessages(['code' => 'কোড মেলেনি বা মেয়াদ শেষ। / Wrong or expired code.']);
         }
 
-        $user = User::firstOrCreate(['phone' => $pending['contact_phone']], [
-            'name' => $pending['contact_name'],
-            'source' => 'signup',
-            'phone_verified_at' => now(),
-        ]);
-        Auth::login($user, remember: true);
-        $request->session()->regenerate();
+        // The number is now proven, whoever owns it.
+        User::where('phone', $pending['contact_phone'])->whereNull('phone_verified_at')->update(['phone_verified_at' => now()]);
+
+        $user = $request->user();
+        if (! $user) {
+            $user = User::firstOrCreate(['phone' => $pending['contact_phone']], [
+                'name' => $pending['contact_name'],
+                'source' => 'signup',
+                'phone_verified_at' => now(),
+            ]);
+            Auth::login($user, remember: true);
+            $request->session()->regenerate();
+        }
         $request->session()->forget('pending_request');
         unset($pending['at']);
         $this->checkLimits($request, $pending['contact_phone'], countIt: false);

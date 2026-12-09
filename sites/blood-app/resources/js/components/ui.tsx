@@ -11,11 +11,13 @@ type Variant =
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-    primary: 'bg-blood-600 text-white shadow-glow hover:bg-blood-700',
-    secondary: 'bg-forest-900 text-white hover:bg-forest-800',
-    amber: 'bg-amber-brand text-forest-900 hover:brightness-95',
+    primary:
+        'bg-linear-to-br from-blood-500 to-blood-700 text-white shadow-glow hover:-translate-y-0.5 hover:brightness-110',
+    secondary:
+        'bg-linear-to-br from-forest-600 to-forest-900 text-white shadow-[0_10px_24px_-10px_rgb(6_40_30/0.6)] hover:-translate-y-0.5 hover:brightness-125',
+    amber: 'bg-linear-to-br from-[#ffcb3d] to-amber-brand text-forest-900 shadow-[0_10px_24px_-10px_rgb(245_179_1/0.8)] hover:-translate-y-0.5 hover:brightness-105',
     outline:
-        'border border-line bg-white text-forest-900 shadow-card hover:border-forest-200 hover:bg-forest-50',
+        'border border-line bg-white text-forest-900 shadow-card hover:-translate-y-0.5 hover:border-forest-200 hover:shadow-lift',
     ghost: 'text-forest-700 hover:bg-forest-100/60',
     'danger-outline':
         'border border-blood-100 bg-white text-blood-600 hover:bg-blood-50',
@@ -32,7 +34,7 @@ export function buttonClass(
     className?: string,
 ) {
     return cn(
-        'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[background-color,border-color,box-shadow,transform] duration-200 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center rounded-full font-semibold tracking-[0.01em] whitespace-nowrap transition-[background-color,border-color,box-shadow,translate,scale,filter] duration-200 ease-out select-none active:translate-y-0 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0',
         variants[variant],
         sizes[size],
         className,

@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Bi } from '@/components/bi';
 import { DistrictSelect, GroupBadge, GroupChips } from '@/components/blood';
 import { ShieldIcon, XIcon } from '@/components/icons';
@@ -29,6 +29,8 @@ type Props = {
         contact_phone: string;
     };
     target: DonorCard | null;
+    /** The signed-in person's verified number; any other number needs an SMS code. */
+    verifiedPhone: string | null;
     pending: {
         contact_phone: string;
         patient_group: string;
@@ -49,8 +51,19 @@ export default function NewRequest(props: Props) {
     return <RequestForm {...props} />;
 }
 
-function RequestForm({ prefill, target, banks, districts }: Props) {
-    const signedIn = !!usePage().props.auth.user;
+/** 01XXXXXXXXX from +8801…, 8801… or spaced input, as the server stores it. */
+function localPhone(v: string) {
+    const d = v.replace(/\D/g, '');
+    return d.startsWith('880') ? d.slice(2) : d;
+}
+
+function RequestForm({
+    prefill,
+    target,
+    verifiedPhone,
+    banks,
+    districts,
+}: Props) {
     const form = useForm({
         patient_group: prefill.patient_group,
         units: 1,
@@ -64,6 +77,8 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
         target_user_id: target?.id ?? '',
         website: '',
     });
+    const needsCode =
+        !verifiedPhone || localPhone(form.data.contact_phone) !== verifiedPhone;
     const e = form.errors;
     const bankList = banks.filter((b) => b.district === form.data.district);
 
@@ -263,9 +278,9 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
                             htmlFor="contact_phone"
                             error={e.contact_phone}
                             hint={
-                                signedIn
-                                    ? undefined
-                                    : 'এই নম্বরে একটি কোড যাবে · We text a code to confirm'
+                                needsCode
+                                    ? 'নম্বর যাচাই করতে এতে একটি কোড যাবে · We text a code to verify this number'
+                                    : 'যাচাই করা নম্বর · Verified number'
                             }
                         >
                             <Input
@@ -340,7 +355,7 @@ function RequestForm({ prefill, target, banks, districts }: Props) {
                                 ? 'অনুরোধ পাঠান'
                                 : `${form.data.patient_group ? groupLabel(form.data.patient_group) + ' ' : ''}অনুরোধ পাঠান`
                         }
-                        en={signedIn ? 'Send request' : 'Next: confirm number'}
+                        en={needsCode ? 'Next: verify number' : 'Send request'}
                         enClassName="text-white/80"
                     />
                 </Button>

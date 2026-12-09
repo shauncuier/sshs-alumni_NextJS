@@ -33,7 +33,7 @@ export function Logo({ className }: { className?: string }) {
             className={cn('flex items-center gap-2.5', className)}
             aria-label="রক্তদান হোম / Home"
         >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-white text-blood-600 shadow-card">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-linear-to-br from-blood-500 to-blood-700 text-white shadow-glow">
                 <DropIcon
                     className="size-5"
                     fill="currentColor"
@@ -41,10 +41,10 @@ export function Logo({ className }: { className?: string }) {
                 />
             </span>
             <span className="flex flex-col leading-none">
-                <span className="font-display text-xl font-bold text-white">
+                <span className="font-display text-xl font-bold text-forest-900">
                     রক্তদান
                 </span>
-                <small lang="en" className="mt-0.5 text-xs !text-forest-200">
+                <small lang="en" className="mt-0.5 text-xs">
                     ExSabujian Blood
                 </small>
             </span>
@@ -74,12 +74,12 @@ export default function PublicLayout({
                     {props.banner}
                 </div>
             )}
-            <header className="sticky top-0 z-40 bg-forest-900/95 backdrop-blur-md">
+            <header className="sticky top-0 z-40 border-b border-line/70 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
                     <Logo />
                     <nav
                         aria-label="Main"
-                        className="ml-6 hidden flex-1 items-center gap-1 md:flex"
+                        className="mx-auto hidden items-center gap-1 rounded-full bg-paper p-1 md:flex"
                     >
                         {nav.map((n) => (
                             <Link
@@ -89,13 +89,13 @@ export default function PublicLayout({
                                 aria-current={
                                     isActive(url, n.href) ? 'page' : undefined
                                 }
-                                className="rounded-full px-3.5 py-2 text-sm font-medium text-forest-100 transition-colors hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/15 aria-[current=page]:text-white"
+                                className="rounded-full px-4 py-1.5 text-sm font-medium text-muted transition-[background-color,color,box-shadow] hover:text-forest-900 aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-forest-900 aria-[current=page]:shadow-card"
                             >
                                 {n.bn}
                             </Link>
                         ))}
                     </nav>
-                    <div className="ml-auto flex items-center gap-2">
+                    <div className="ml-auto flex items-center gap-2 md:ml-0">
                         <Link
                             href="/requests/new"
                             className={buttonClass(
@@ -110,7 +110,7 @@ export default function PublicLayout({
                             <Link
                                 href="/admin"
                                 aria-label="Admin"
-                                className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-amber-brand ring-1 ring-amber-brand/50 hover:bg-amber-brand/15"
+                                className="flex h-10 items-center gap-1.5 rounded-full bg-amber-soft px-3 text-sm font-semibold text-amber-ink transition-colors hover:bg-amber-brand/30"
                             >
                                 <ShieldIcon className="size-4" />
                                 <span className="hidden sm:inline">অ্যাডমিন</span>
@@ -120,9 +120,9 @@ export default function PublicLayout({
                             <>
                                 <Link
                                     href="/me"
-                                    className="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 text-sm font-medium text-white hover:bg-white/15"
+                                    className="flex h-10 items-center gap-2 rounded-full bg-paper py-1 pr-1 pl-1 text-sm font-medium text-forest-900 transition-colors hover:bg-forest-50 sm:pr-3.5"
                                 >
-                                    <span className="flex size-7 items-center justify-center rounded-full bg-amber-brand text-xs font-bold text-forest-900">
+                                    <span className="flex size-8 items-center justify-center rounded-full bg-linear-to-br from-forest-600 to-forest-900 text-xs font-bold text-white">
                                         {(user.name_bn || user.name).slice(
                                             0,
                                             1,
@@ -138,7 +138,7 @@ export default function PublicLayout({
                                     as="button"
                                     aria-label="Sign out"
                                     title="সাইন আউট · Sign out"
-                                    className="flex size-10 items-center justify-center rounded-full text-forest-100 hover:bg-white/10 hover:text-white"
+                                    className="flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-blood-50 hover:text-blood-600"
                                 >
                                     <LogOutIcon className="size-4.5" />
                                 </Link>
@@ -146,10 +146,10 @@ export default function PublicLayout({
                         ) : (
                             <Link
                                 href="/login"
-                                className="flex h-10 items-center rounded-full px-4 text-sm font-medium text-white ring-1 ring-white/25 hover:bg-white/10"
+                                className={buttonClass('secondary', 'sm')}
                             >
                                 সাইন ইন{' '}
-                                <small lang="en" className="!text-forest-200">
+                                <small lang="en" className="!text-white/70">
                                     Sign in
                                 </small>
                             </Link>

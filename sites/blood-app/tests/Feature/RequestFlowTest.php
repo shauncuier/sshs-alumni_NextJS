@@ -17,7 +17,7 @@ it('texts only ready, compatible, listed donors in the district', function () {
     $unverified = donor(['verified_at' => null]);
     $asker = person();
 
-    $this->actingAs($asker)->post('/requests', requestData())->assertRedirect();
+    $this->actingAs($asker)->post('/requests', requestData(['contact_phone' => $asker->phone]))->assertRedirect();
     $r = BloodRequest::first();
 
     $told = RequestNotification::where('request_id', $r->id)->pluck('user_id')->all();
@@ -66,7 +66,7 @@ it('shows the family number to a donor only after they say yes, and tells the fa
 it('never puts donor phone numbers in public pages', function () {
     $d = donor();
     $asker = person();
-    $this->actingAs($asker)->post('/requests', requestData());
+    $this->actingAs($asker)->post('/requests', requestData(['contact_phone' => $asker->phone]));
     $r = BloodRequest::first();
     $token = RequestNotification::where('user_id', $d->id)->value('token');
     $this->post("/r/{$r->code}/respond", ['status' => 'can_donate', 'token' => $token]);
@@ -80,7 +80,7 @@ it('never puts donor phone numbers in public pages', function () {
 it('lets only the person who asked see responders with their numbers', function () {
     $d = donor();
     $asker = person();
-    $this->actingAs($asker)->post('/requests', requestData());
+    $this->actingAs($asker)->post('/requests', requestData(['contact_phone' => $asker->phone]));
     $r = BloodRequest::first();
     $token = RequestNotification::where('user_id', $d->id)->value('token');
     $this->post("/r/{$r->code}/respond", ['status' => 'can_donate', 'token' => $token]);
@@ -93,7 +93,7 @@ it('lets only the person who asked see responders with their numbers', function 
 it('records the donation, restarts the 120-day clock and fulfils the request', function () {
     $d = donor(['last_donated' => today()->subDays(200)]);
     $asker = person();
-    $this->actingAs($asker)->post('/requests', requestData(['units' => 1]));
+    $this->actingAs($asker)->post('/requests', requestData(['units' => 1, 'contact_phone' => $asker->phone]));
     $r = BloodRequest::first();
     $token = RequestNotification::where('user_id', $d->id)->value('token');
     auth()->logout();
@@ -109,7 +109,7 @@ it('records the donation, restarts the 120-day clock and fulfils the request', f
 it('sends a one-to-one request only to the chosen donor', function () {
     $chosen = donor(['blood_group' => 'B+']);
     $other = donor(['blood_group' => 'B+']);
-    $this->actingAs(person())->post('/requests', requestData(['patient_group' => 'B+', 'target_user_id' => $chosen->id]))->assertRedirect();
+    $this->actingAs($p = person())->post('/requests', requestData(['patient_group' => 'B+', 'target_user_id' => $chosen->id, 'contact_phone' => $p->phone]))->assertRedirect();
     expect(sms()->to($chosen->phone, 'request'))->toHaveCount(1)
         ->and(sms()->to($other->phone))->toBeEmpty();
 
@@ -118,14 +118,14 @@ it('sends a one-to-one request only to the chosen donor', function () {
 
 it('refuses a one-to-one request to an incompatible donor', function () {
     $a = donor(['blood_group' => 'A+']);
-    $this->actingAs(person())->post('/requests', requestData(['patient_group' => 'O+', 'target_user_id' => $a->id]))->assertSessionHasErrors('patient_group');
+    $this->actingAs($p = person())->post('/requests', requestData(['patient_group' => 'O+', 'target_user_id' => $a->id, 'contact_phone' => $p->phone]))->assertSessionHasErrors('patient_group');
     expect(BloodRequest::count())->toBe(0);
 });
 
 it('texts more donors when nobody answers, then expires old requests', function () {
     Setting::put('sms_per_request', '2');
     $donors = collect(range(1, 5))->map(fn () => donor());
-    $this->actingAs(person())->post('/requests', requestData());
+    $this->actingAs($p = person())->post('/requests', requestData(['contact_phone' => $p->phone]));
     $r = BloodRequest::first();
     expect(RequestNotification::count())->toBe(2);
 
@@ -140,14 +140,38 @@ it('texts more donors when nobody answers, then expires old requests', function 
     $this->travel(3)->days();
     $this->artisan('requests:tick')->assertSuccessful();
     expect($r->fresh()->status)->toBe('expired')
-        ->and(sms()->to('01711000001', 'closing'))->toHaveCount(1);
+        ->and(sms()->to($p->phone, 'closing'))->toHaveCount(1);
 });
 
 it('caps open requests per phone', function () {
     donor();
     $u = person();
     foreach (range(1, 3) as $i) {
-        $this->actingAs($u)->post('/requests', requestData(['hospital' => "H$i"]))->assertSessionHasNoErrors();
+        $this->actingAs($u)->post('/requests', requestData(['hospital' => "H$i", 'contact_phone' => $u->phone]))->assertSessionHasNoErrors();
     }
-    $this->actingAs($u)->post('/requests', requestData(['hospital' => 'H4']))->assertSessionHasErrors('contact_phone');
+    $this->actingAs($u)->post('/requests', requestData(['hospital' => 'H4', 'contact_phone' => $u->phone]))->assertSessionHasErrors('contact_phone');
+});
+
+it('makes a signed-in person confirm a contact number that is not their own verified number', function () {
+    $d = donor();
+    $u = person();
+    $this->actingAs($u)->post('/requests', requestData(['contact_phone' => '01711000009']))->assertRedirect(route('requests.create'));
+    expect(BloodRequest::count())->toBe(0)->and(sms()->to($d->phone))->toBeEmpty();
+
+    $this->actingAs($u)->post('/requests/confirm', ['code' => sms()->lastCode('01711000009')])->assertRedirect();
+    $r = BloodRequest::firstOrFail();
+    expect($r->contact_phone)->toBe('01711000009')
+        ->and($r->requester_id)->toBe($u->id)
+        ->and(sms()->to($d->phone, 'request'))->toHaveCount(1);
+    $this->assertAuthenticatedAs($u);
+});
+
+it('makes a signed-in person with an unverified phone confirm it by code', function () {
+    donor();
+    $u = person(['phone_verified_at' => null]);
+    $this->actingAs($u)->post('/requests', requestData(['contact_phone' => $u->phone]))->assertRedirect(route('requests.create'));
+    expect(BloodRequest::count())->toBe(0);
+
+    $this->actingAs($u)->post('/requests/confirm', ['code' => sms()->lastCode($u->phone)])->assertRedirect();
+    expect(BloodRequest::count())->toBe(1)->and($u->fresh()->phone_verified_at)->not->toBeNull();
 });
