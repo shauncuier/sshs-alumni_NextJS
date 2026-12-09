@@ -8,6 +8,8 @@ use Tests\Support\FakeSms;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
+// Deploy tests run schema changes (renames), which MySQL cannot roll back: no RefreshDatabase.
+pest()->extend(TestCase::class)->in('Deploy');
 
 /** Every test gets a fake SMS gateway that remembers what was sent. */
 function sms(): FakeSms

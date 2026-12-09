@@ -3,6 +3,7 @@
 use App\Models\Setting;
 use App\Models\SmsLog;
 use App\Services\Sms;
+use Database\Seeders\DemoSeeder;
 
 it('serves every public page', function () {
     donor();
@@ -68,5 +69,5 @@ it('previews a broadcast before sending it', function () {
 });
 
 it('refuses to seed demo data outside local', function () {
-    expect(fn () => (new Database\Seeders\DemoSeeder)->run())->toThrow(RuntimeException::class);
+    expect(fn () => (new DemoSeeder)->run())->toThrow(RuntimeException::class);
 });

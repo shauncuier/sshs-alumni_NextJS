@@ -80,9 +80,15 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MEMBERS_DB_TLS', true) ? env('MEMBERS_DB_SSL_CA', '/etc/pki/tls/certs/ca-bundle.crt') : null,
+                // TiDB Cloud needs TLS: verify against the first system CA bundle found.
+                Mysql::ATTR_SSL_CA => env('MEMBERS_DB_TLS', true) ? (env('MEMBERS_DB_SSL_CA') ?: collect([
+                    openssl_get_cert_locations()['default_cert_file'] ?? '',
+                    '/etc/pki/tls/certs/ca-bundle.crt',
+                    '/etc/ssl/certs/ca-certificates.crt',
+                    '/etc/ssl/cert.pem',
+                ])->first(fn ($f) => $f !== '' && is_readable($f))) : null,
                 Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MEMBERS_DB_TLS', true) ? true : null,
-                \PDO::ATTR_TIMEOUT => 8,
+                PDO::ATTR_TIMEOUT => 8,
             ], fn ($value) => $value !== null) : [],
         ],
 

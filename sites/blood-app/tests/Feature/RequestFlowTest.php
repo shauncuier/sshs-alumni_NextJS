@@ -35,7 +35,7 @@ it('makes a guest confirm the contact number before anyone is texted', function 
     expect(BloodRequest::count())->toBe(0)->and(sms()->to($d->phone))->toBeEmpty();
 
     $code = sms()->lastCode('01711000001');
-    $this->post('/requests/confirm', ['code' => '999999' === $code ? '888888' : '999999'])->assertSessionHasErrors('code');
+    $this->post('/requests/confirm', ['code' => $code === '999999' ? '888888' : '999999'])->assertSessionHasErrors('code');
     $this->post('/requests/confirm', ['code' => $code])->assertRedirect();
 
     $r = BloodRequest::firstOrFail();

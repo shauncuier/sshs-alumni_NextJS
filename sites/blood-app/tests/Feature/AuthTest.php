@@ -1,6 +1,8 @@
 <?php
 
+use App\Mail\LoginLinkMail;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 
 it('signs a known phone in with an SMS code', function () {
     $u = donor();
@@ -49,12 +51,12 @@ it('signs in with a one-time email link and says the same for unknown emails', f
     $this->post('/login/email', ['email' => 'donor@example.test'])->assertSessionHasNoErrors();
 
     $link = null;
-    Illuminate\Support\Facades\Mail::assertSent(App\Mail\LoginLinkMail::class, function ($m) use (&$link) {
+    Mail::assertSent(LoginLinkMail::class, function ($m) use (&$link) {
         $link = $m->url;
 
         return true;
     });
-    Illuminate\Support\Facades\Mail::assertSentCount(1);
+    Mail::assertSentCount(1);
     $this->get($link)->assertRedirect(route('me'));
     $this->assertAuthenticatedAs($u);
 

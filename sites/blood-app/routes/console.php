@@ -3,8 +3,9 @@
 use Illuminate\Support\Facades\Schedule;
 
 /*
- * Hostinger cron runs `php artisan schedule:run` every minute.
- * The queue worker stops when the queue is empty, so no process stays running on shared hosting.
+ * Locally: php artisan schedule:work. On Hostinger each command below is its own cron job
+ * (requests:tick every 5 min, members:sync every 10, camps:remind hourly), because shared
+ * hosting blocks proc_open, which schedule:run needs. Nothing is queued today.
  */
 Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping();
 Schedule::command('requests:tick')->everyFiveMinutes()->withoutOverlapping();

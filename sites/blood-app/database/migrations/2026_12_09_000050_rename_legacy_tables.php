@@ -22,8 +22,13 @@ return new class extends Migration
         }
     }
 
+    /** Rollback: give the old app its tables back (the new blood_requests is dropped first). */
     public function down(): void
     {
-        // Left as legacy_* on purpose.
+        foreach (['blood_requests', 'donors', 'member_prefs', 'rate_limits'] as $table) {
+            if (Schema::hasTable('legacy_'.$table) && ! Schema::hasTable($table)) {
+                Schema::rename('legacy_'.$table, $table);
+            }
+        }
     }
 };
