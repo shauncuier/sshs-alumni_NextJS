@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BloodBank;
 use App\Models\BloodRequest;
 use App\Models\DonorProfile;
 use App\Support\Blood;
+use App\Support\Districts;
+use App\Support\HomeContent;
 use App\Support\Present;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,6 +35,12 @@ class HomeController extends Controller
                 'fulfilledAll' => BloodRequest::where('status', 'fulfilled')->count(),
             ],
             'openRequests' => $open->map(fn ($r) => Present::request($r)),
+            'compatible' => collect(Blood::GROUPS)->mapWithKeys(fn ($g) => [$g => Blood::compatibleDonorGroups($g)]),
+            'districts' => Districts::forSelect(),
+            'defaultDistrict' => config('blood.default_district'),
+            'gapDays' => (int) config('blood.gap_days', 120),
+            'hasBanks' => BloodBank::where('active', true)->exists(),
+            'faq' => HomeContent::faq(),
         ]);
     }
 }

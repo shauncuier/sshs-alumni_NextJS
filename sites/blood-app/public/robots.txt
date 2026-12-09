@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /me
+Disallow: /login
+Disallow: /r/
+Disallow: /manage.php
+
+Sitemap: https://blood.exsabujian.org/sitemap.xml

@@ -1,11 +1,26 @@
 import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { Bi } from '@/components/bi';
+import { DistrictSelect } from '@/components/blood';
 import { RequestCard } from '@/components/cards';
-import { DropPlusIcon, HeartIcon, SearchIcon } from '@/components/icons';
-import { ButtonLink } from '@/components/ui';
+import {
+    BuildingIcon,
+    CheckIcon,
+    ClockIcon,
+    DropPlusIcon,
+    HeartIcon,
+    InfoIcon,
+    MapPinIcon,
+    PhoneIcon,
+    SearchIcon,
+    ShieldIcon,
+} from '@/components/icons';
+import { buttonClass } from '@/components/ui';
 import { GROUPS, bnDigits, groupLabel } from '@/lib/blood';
-import type { BloodGroup, RequestCard as Req } from '@/types';
+import { cn } from '@/lib/utils';
+import type { BloodGroup, DivisionOption, RequestCard as Req } from '@/types';
 
+type Faq = { q: string; q_en: string; a: string; a_en: string };
 type Props = {
     canGive: Record<BloodGroup, number>;
     stats: {
@@ -16,31 +31,69 @@ type Props = {
         fulfilledAll: number;
     };
     openRequests: Req[];
+    compatible: Record<BloodGroup, BloodGroup[]>;
+    districts: DivisionOption[];
+    defaultDistrict: string;
+    gapDays: number;
+    hasBanks: boolean;
+    faq: Faq[];
 };
 
-export default function Home({ canGive, stats, openRequests }: Props) {
+function SectionTitle({ bn, en, id }: { bn: string; en: string; id?: string }) {
+    return (
+        <h2 id={id} className="text-xl font-bold text-forest-900 md:text-2xl">
+            {bn}{' '}
+            <small lang="en" className="text-sm font-medium text-muted">
+                {en}
+            </small>
+        </h2>
+    );
+}
+
+export default function Home({
+    canGive,
+    stats,
+    openRequests,
+    compatible,
+    districts,
+    defaultDistrict,
+    gapDays,
+    hasBanks,
+    faq,
+}: Props) {
+    const [group, setGroup] = useState<BloodGroup | null>(null);
+    const [district, setDistrict] = useState(defaultDistrict);
+    const query = new URLSearchParams({
+        ...(group ? { group } : {}),
+        district,
+    }).toString();
+
     return (
         <>
-            <Head title="রক্ত খুঁজুন, রক্ত দিন" />
+            <Head title="জরুরি রক্ত খুঁজুন, রক্ত দিন" />
 
+            {/* 1. Hero: three taps to a request. */}
             <section className="bg-forest-900 text-white">
-                <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-8 pb-10 md:grid-cols-[1.1fr_1fr] md:items-center md:pt-14 md:pb-16">
+                <div className="mx-auto grid max-w-6xl gap-5 px-4 pt-5 pb-8 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-8 md:gap-12 md:pt-14 md:pb-16">
                     <div className="fade-in">
-                        <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amber-brand">
+                        <p className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amber-brand md:mb-3">
                             <HeartIcon className="size-3.5" /> প্রাক্তন সবুজিয়ান
-                            পরিষদ
+                            পরিষদের বিনামূল্যে সেবা
                         </p>
-                        <h1 className="text-3xl leading-tight font-bold md:text-5xl md:leading-tight">
-                            রক্ত দরকার?
+                        <h1 className="text-[1.7rem] leading-tight font-bold md:text-5xl md:leading-tight">
+                            জরুরি রক্ত দরকার?
                             <br />
                             <span className="text-amber-brand">
-                                রোগীর গ্রুপে চাপুন।
+                                এক মিনিটে দাতাদের জানান।
                             </span>
                         </h1>
-                        <p lang="en" className="mt-2 text-forest-200">
-                            Need blood? Tap the patient's group.
+                        <p
+                            lang="en"
+                            className="mt-1.5 text-sm text-forest-200 md:mt-2 md:text-base"
+                        >
+                            Need blood urgently? Reach ready donors in a minute.
                         </p>
-                        <p className="mt-4 max-w-md text-forest-100">
+                        <p className="mt-4 hidden max-w-md text-forest-100 sm:block">
                             {bnDigits(stats.donors)} জন রক্তদাতা — সবুজিয়ান পরিবারের
                             সদস্য ও স্বেচ্ছাসেবী। এখনই{' '}
                             <b className="text-white">
@@ -48,51 +101,155 @@ export default function Home({ canGive, stats, openRequests }: Props) {
                             </b>{' '}
                             রক্ত দিতে প্রস্তুত।
                         </p>
+                        <ul className="mt-5 hidden flex-col gap-2 text-sm text-forest-100 md:flex">
+                            {[
+                                ['সম্পূর্ণ বিনামূল্যে', 'Free, always'],
+                                [
+                                    'মিলে যাওয়া দাতারা সাথে সাথে এসএমএস পান',
+                                    'Matching donors get an SMS at once',
+                                ],
+                                [
+                                    'দাতা রাজি হলে তার নম্বর আপনার কাছে আসে',
+                                    'You get the donor’s number when they agree',
+                                ],
+                            ].map(([bn, en]) => (
+                                <li key={en} className="flex items-start gap-2">
+                                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-amber-brand" />
+                                    <Bi
+                                        bn={bn}
+                                        en={en}
+                                        enClassName="!text-forest-200"
+                                    />
+                                </li>
+                            ))}
+                        </ul>
                     </div>
 
-                    <div className="fade-in rounded-3xl bg-white p-4 text-ink shadow-2xl md:p-5">
-                        <div className="mb-3 flex items-baseline justify-between px-1">
+                    <div
+                        className="fade-in rounded-3xl bg-white p-4 text-ink shadow-2xl md:p-6"
+                        aria-labelledby="quick-request"
+                    >
+                        <h2
+                            id="quick-request"
+                            className="mb-3 flex items-baseline justify-between px-1"
+                        >
                             <Bi
-                                bn="রোগীর রক্তের গ্রুপ"
+                                bn="① রোগীর রক্তের গ্রুপ"
                                 en="Patient's group"
                                 className="font-semibold text-forest-900"
                             />
                             <span className="text-xs text-muted">প্রস্তুত দাতা</span>
+                        </h2>
+                        <div
+                            className="grid grid-cols-4 gap-2"
+                            role="group"
+                            aria-label="Patient's blood group"
+                        >
+                            {GROUPS.map((g) => {
+                                const on = group === g;
+                                return (
+                                    <button
+                                        key={g}
+                                        type="button"
+                                        aria-pressed={on}
+                                        onClick={() => setGroup(on ? null : g)}
+                                        className={cn(
+                                            'flex flex-col items-center justify-center rounded-2xl border-2 py-2.5 transition active:scale-95',
+                                            on
+                                                ? 'border-blood-600 bg-blood-600 text-white shadow-lg'
+                                                : 'border-blood-100 bg-blood-50 hover:border-blood-500',
+                                        )}
+                                    >
+                                        <span className="text-xl font-bold tabular-nums md:text-2xl">
+                                            {groupLabel(g)}
+                                        </span>
+                                        <small
+                                            className={cn(
+                                                'mt-0.5 text-[0.7rem]',
+                                                on
+                                                    ? 'text-white/85'
+                                                    : 'text-blood-700',
+                                            )}
+                                        >
+                                            {bnDigits(canGive[g] ?? 0)} জন
+                                        </small>
+                                    </button>
+                                );
+                            })}
                         </div>
-                        <div className="grid grid-cols-4 gap-2">
-                            {GROUPS.map((g) => (
-                                <Link
-                                    key={g}
-                                    href={`/donors?group=${encodeURIComponent(g)}`}
-                                    prefetch
-                                    className="flex flex-col items-center justify-center rounded-2xl border-2 border-blood-100 bg-blood-50 py-3 transition hover:-translate-y-0.5 hover:border-blood-600 hover:bg-blood-600 hover:text-white active:scale-95 [&:hover_small]:text-white/80"
-                                >
-                                    <span className="text-2xl font-bold tabular-nums">
-                                        {groupLabel(g)}
-                                    </span>
-                                    <small className="mt-0.5 text-[0.7rem] text-blood-700">
-                                        {bnDigits(canGive[g] ?? 0)} জন
-                                    </small>
-                                </Link>
-                            ))}
-                        </div>
-                        <ButtonLink
-                            href="/requests/new"
-                            size="lg"
-                            className="mt-4 w-full"
+
+                        <label
+                            htmlFor="quick-district"
+                            className="mt-4 mb-1.5 block px-1 font-semibold text-forest-900"
+                        >
+                            <Bi bn="② হাসপাতাল কোন জেলায়" en="District" />
+                        </label>
+                        <DistrictSelect
+                            id="quick-district"
+                            districts={districts}
+                            value={district}
+                            onChange={setDistrict}
+                            className="h-12 w-full"
+                        />
+
+                        <p
+                            className="mt-3 min-h-10 rounded-xl bg-paper px-3 py-2 text-sm text-muted"
+                            aria-live="polite"
+                        >
+                            {group ? (
+                                <>
+                                    <b className="text-forest-900">
+                                        {groupLabel(group)}
+                                    </b>{' '}
+                                    রোগীকে দিতে পারেন:{' '}
+                                    {compatible[group]
+                                        .map(groupLabel)
+                                        .join(', ')}{' '}
+                                    — সব জেলায়{' '}
+                                    <b className="text-forest-900">
+                                        {bnDigits(canGive[group] ?? 0)} জন
+                                    </b>{' '}
+                                    প্রস্তুত।
+                                </>
+                            ) : (
+                                'গ্রুপ জানা না থাকলেও অনুরোধ পাঠাতে পারবেন।'
+                            )}
+                        </p>
+
+                        <Link
+                            href={`/requests/new?${query}`}
+                            className={buttonClass(
+                                'primary',
+                                'lg',
+                                'mt-3 w-full',
+                            )}
                         >
                             <DropPlusIcon className="size-5" />
                             <Bi
-                                bn="সবাইকে অনুরোধ পাঠান"
+                                bn="③ অনুরোধ পাঠান"
                                 en="Request blood"
                                 enClassName="text-white/80"
                             />
-                        </ButtonLink>
+                        </Link>
+                        <div className="mt-3 flex items-center justify-between gap-2 px-1 text-xs text-muted">
+                            <span>আপনার ফোনে একটি কোড যাবে।</span>
+                            <Link
+                                href={`/donors?${query}`}
+                                className="inline-flex items-center gap-1 font-semibold text-forest-700 hover:underline"
+                            >
+                                <SearchIcon className="size-3.5" />
+                                দাতাদের দেখুন
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <section className="mx-auto -mt-1 max-w-6xl px-4">
+            {/* 2. Live numbers. */}
+            <section
+                className="mx-auto -mt-1 max-w-6xl px-4"
+                aria-label="Numbers"
+            >
                 <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-b-card border border-t-0 border-line bg-white text-center shadow-card">
                     {[
                         [stats.ready, 'প্রস্তুত দাতা', 'Ready donors'],
@@ -114,18 +271,19 @@ export default function Home({ canGive, stats, openRequests }: Props) {
                 </dl>
             </section>
 
+            {/* 3. Requests open now. */}
             {openRequests.length > 0 && (
-                <section className="mx-auto mt-10 max-w-6xl px-4">
-                    <div className="mb-4 flex items-end justify-between">
-                        <h2 className="text-xl font-bold text-forest-900">
-                            এখন রক্ত দরকার{' '}
-                            <small lang="en" className="text-sm">
-                                Needed now
-                            </small>
-                        </h2>
+                <section className="mx-auto mt-12 max-w-6xl px-4">
+                    <div className="mb-4 flex items-end justify-between gap-3">
+                        <div>
+                            <SectionTitle bn="এখন রক্ত দরকার" en="Needed now" />
+                            <p className="mt-1 text-sm text-muted">
+                                আপনি দিতে পারলে অনুরোধে চেপে সাড়া দিন।
+                            </p>
+                        </div>
                         <Link
                             href="/requests"
-                            className="text-sm font-semibold text-blood-600 hover:underline"
+                            className="shrink-0 text-sm font-semibold text-blood-600 hover:underline"
                         >
                             সব দেখুন →
                         </Link>
@@ -138,74 +296,62 @@ export default function Home({ canGive, stats, openRequests }: Props) {
                 </section>
             )}
 
-            <section className="mx-auto mt-10 grid max-w-6xl gap-3 px-4 md:grid-cols-3">
-                {[
-                    {
-                        href: '/requests/new',
-                        icon: DropPlusIcon,
-                        bn: 'রক্ত চাই',
-                        en: 'Request blood',
-                        text: 'একবার পূরণ করুন, মিলে যাওয়া সব প্রস্তুত দাতা এসএমএস পাবেন।',
-                        tone: 'bg-blood-600 text-white',
-                    },
-                    {
-                        href: '/donors',
-                        icon: SearchIcon,
-                        bn: 'দাতা খুঁজুন',
-                        en: 'Find a donor',
-                        text: 'গ্রুপ, জেলা, নাম বা ব্যাচ দিয়ে খুঁজে একজনকে সরাসরি অনুরোধ পাঠান।',
-                        tone: 'bg-forest-900 text-white',
-                    },
-                    {
-                        href: '/join',
-                        icon: HeartIcon,
-                        bn: 'রক্তদাতা হোন',
-                        en: 'Become a donor',
-                        text: 'এক মিনিটে যোগ দিন। ফোন নম্বর কখনো প্রকাশ করা হয় না।',
-                        tone: 'bg-amber-brand text-forest-900',
-                    },
-                ].map((c) => (
-                    <Link
-                        key={c.href}
-                        href={c.href}
-                        className="group flex gap-4 rounded-card border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5"
-                    >
-                        <span
-                            className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${c.tone}`}
+            {/* 4. Practical help for a family that is waiting. */}
+            <section className="mx-auto mt-12 max-w-6xl px-4">
+                <SectionTitle bn="অনুরোধ পাঠানোর পর যা করবেন" en="While you wait" />
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {[
+                        {
+                            icon: BuildingIcon,
+                            t: 'হাসপাতালে নিশ্চিত হোন',
+                            d: 'ব্লাড ব্যাংক থেকে রোগীর গ্রুপ, কয় ব্যাগ আর কখনের মধ্যে লাগবে জেনে নিন।',
+                        },
+                        {
+                            icon: PhoneIcon,
+                            t: 'ফোন খোলা রাখুন',
+                            d: 'রাজি হওয়া দাতা অনুরোধে দেওয়া নম্বরে ফোন করবেন। নম্বরটি ব্যস্ত বা বন্ধ রাখবেন না।',
+                        },
+                        {
+                            icon: MapPinIcon,
+                            t: 'সঠিক ঠিকানা দিন',
+                            d: 'দাতাকে হাসপাতাল, ওয়ার্ড/বেড নম্বর আর ব্লাড ব্যাংক কোথায় তা পরিষ্কার জানান।',
+                        },
+                        {
+                            icon: ShieldIcon,
+                            t: 'রক্ত কেনাবেচা নয়',
+                            d: 'টাকার বিনিময়ে রক্ত দেওয়া পেশাদার দাতা এড়িয়ে চলুন। এটি রোগীর জন্য নিরাপদ নয়।',
+                        },
+                    ].map((c) => (
+                        <li
+                            key={c.t}
+                            className="flex gap-3 rounded-card border border-line bg-white p-4 shadow-card"
                         >
-                            <c.icon className="size-6" />
-                        </span>
-                        <span>
-                            <Bi
-                                bn={c.bn}
-                                en={c.en}
-                                stack
-                                className="font-bold text-forest-900"
-                            />
-                            <span className="mt-1.5 block text-sm text-muted">
-                                {c.text}
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blood-50 text-blood-600">
+                                <c.icon className="size-5" />
                             </span>
-                        </span>
-                    </Link>
-                ))}
+                            <div>
+                                <div className="font-semibold text-forest-900">
+                                    {c.t}
+                                </div>
+                                <p className="mt-1 text-sm text-muted">{c.d}</p>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
             </section>
 
-            <section className="mx-auto mt-12 mb-14 max-w-6xl px-4">
-                <h2 className="mb-5 text-xl font-bold text-forest-900">
-                    কীভাবে কাজ করে{' '}
-                    <small lang="en" className="text-sm">
-                        How it works
-                    </small>
-                </h2>
-                <ol className="grid gap-4 md:grid-cols-3">
+            {/* 5. How it works. */}
+            <section className="mx-auto mt-12 max-w-6xl px-4">
+                <SectionTitle bn="কীভাবে কাজ করে" en="How it works" />
+                <ol className="mt-5 grid gap-3 md:grid-cols-3">
                     {[
                         [
                             'অনুরোধ পাঠান',
-                            'রোগীর গ্রুপ, হাসপাতাল, তারিখ। আপনার নম্বর এসএমএস কোডে নিশ্চিত হয়।',
+                            'রোগীর গ্রুপ, হাসপাতাল আর তারিখ দিন। আপনার নম্বর এসএমএস কোডে নিশ্চিত হয়।',
                         ],
                         [
                             'দাতারা এসএমএস পান',
-                            'মিলে যাওয়া প্রস্তুত দাতারা লিংকে চেপে "হ্যাঁ" বা "না" বলেন।',
+                            'মিলে যাওয়া প্রস্তুত দাতারা লিংকে চেপে "হ্যাঁ" বা "না" বলেন। কেউ রাজি না হলে আরও দাতাকে জানানো হয়।',
                         ],
                         [
                             'সরাসরি যোগাযোগ',
@@ -228,29 +374,198 @@ export default function Home({ canGive, stats, openRequests }: Props) {
                         </li>
                     ))}
                 </ol>
-                <p className="mt-6 text-center text-sm text-muted">
-                    <Link
-                        href="/eligibility"
-                        className="font-medium text-forest-700 underline underline-offset-4"
-                    >
-                        কে রক্ত দিতে পারেন?
-                    </Link>{' '}
-                    ·{' '}
-                    <Link
-                        href="/leaderboard"
-                        className="font-medium text-forest-700 underline underline-offset-4"
-                    >
-                        শীর্ষ রক্তদাতা
-                    </Link>{' '}
-                    ·{' '}
-                    <Link
-                        href="/camps"
-                        className="font-medium text-forest-700 underline underline-offset-4"
-                    >
-                        রক্তদান ক্যাম্প
-                    </Link>
-                </p>
             </section>
+
+            {/* 6. Who can give to whom; follows the group picked above. */}
+            <section className="mx-auto mt-12 max-w-6xl px-4">
+                <SectionTitle
+                    bn="কে কাকে রক্ত দিতে পারেন"
+                    en="Who can give to whom"
+                />
+                <p className="mt-1 text-sm text-muted">
+                    লাল রক্তকণিকার (whole blood / RBC) সাধারণ নিয়ম। চূড়ান্ত সিদ্ধান্ত
+                    হাসপাতালের ক্রসম্যাচ।
+                </p>
+                <div className="mt-5 overflow-hidden rounded-card border border-line bg-white shadow-card">
+                    <table className="w-full text-sm">
+                        <thead className="bg-paper text-left text-xs text-muted">
+                            <tr>
+                                <th className="px-4 py-2.5 font-semibold">
+                                    রোগী · Patient
+                                </th>
+                                <th className="px-4 py-2.5 font-semibold">
+                                    যাদের রক্ত নিতে পারেন · Can receive from
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                            {GROUPS.map((g) => (
+                                <tr
+                                    key={g}
+                                    className={cn(group === g && 'bg-blood-50')}
+                                >
+                                    <th
+                                        scope="row"
+                                        className="px-4 py-2.5 text-left text-base font-bold text-blood-700 tabular-nums"
+                                    >
+                                        {groupLabel(g)}
+                                    </th>
+                                    <td className="px-4 py-2.5">
+                                        <span className="flex flex-wrap gap-1.5">
+                                            {compatible[g].map((d) => (
+                                                <span
+                                                    key={d}
+                                                    className="rounded-full bg-forest-50 px-2.5 py-0.5 text-xs font-semibold text-forest-800 tabular-nums"
+                                                >
+                                                    {groupLabel(d)}
+                                                </span>
+                                            ))}
+                                        </span>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {/* 7. Become a donor. */}
+            <section className="mx-auto mt-12 max-w-6xl px-4">
+                <div className="grid gap-6 overflow-hidden rounded-3xl bg-amber-soft p-6 md:grid-cols-[1.2fr_1fr] md:items-center md:p-10">
+                    <div>
+                        <p className="text-sm font-semibold text-blood-700">
+                            সবুজিয়ানরা, এগিয়ে আসুন · Alumni, step up
+                        </p>
+                        <h2 className="mt-1 text-2xl font-bold text-forest-900 md:text-3xl">
+                            রক্ত দিন, একটি জীবন বাঁচান।
+                        </h2>
+                        <p className="mt-3 text-forest-800">
+                            রক্ত দিতে ১০–১৫ মিনিট লাগে, আর {bnDigits(gapDays)} দিন
+                            পর আবার দিতে পারেন। পরিষদের সদস্যদের রক্তের গ্রুপ দেওয়া
+                            থাকলে আপনি আগে থেকেই তালিকায় আছেন — সাইন ইন করে দেখে
+                            নিন।
+                        </p>
+                        <div className="mt-5 flex flex-wrap gap-3">
+                            <Link
+                                href="/join"
+                                className={buttonClass('primary', 'lg')}
+                            >
+                                <HeartIcon className="size-5" />
+                                <Bi
+                                    bn="রক্তদাতা হোন"
+                                    en="Become a donor"
+                                    enClassName="text-white/80"
+                                />
+                            </Link>
+                            <Link
+                                href="/eligibility"
+                                className={buttonClass('secondary', 'lg')}
+                            >
+                                কে দিতে পারেন?
+                            </Link>
+                        </div>
+                    </div>
+                    <ul className="flex flex-col gap-3">
+                        {[
+                            {
+                                icon: ShieldIcon,
+                                t: 'নম্বর কখনো প্রকাশ হয় না',
+                                d: 'শুধু আপনি রাজি হলে রোগীর পরিবার নম্বর পায়।',
+                            },
+                            {
+                                icon: CheckIcon,
+                                t: 'প্রতিবার আপনার সিদ্ধান্ত',
+                                d: 'প্রতিটি অনুরোধে "হ্যাঁ" বা "না" বলুন।',
+                            },
+                            {
+                                icon: ClockIcon,
+                                t: 'যেকোনো সময় বিরতি',
+                                d: 'অসুস্থ বা ব্যস্ত থাকলে এক চাপে বিরতি নিন।',
+                            },
+                        ].map((c) => (
+                            <li
+                                key={c.t}
+                                className="flex gap-3 rounded-2xl bg-white/70 p-4"
+                            >
+                                <c.icon className="mt-0.5 size-5 shrink-0 text-forest-700" />
+                                <div>
+                                    <div className="font-semibold text-forest-900">
+                                        {c.t}
+                                    </div>
+                                    <p className="text-sm text-muted">{c.d}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+
+            {/* 8. Questions people ask. */}
+            <section
+                className="mx-auto mt-12 max-w-3xl px-4"
+                aria-labelledby="faq"
+            >
+                <SectionTitle id="faq" bn="প্রায়ই জিজ্ঞাসিত প্রশ্ন" en="Questions" />
+                <div className="mt-5 divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">
+                    {faq.map((f) => (
+                        <details key={f.q_en} className="group">
+                            <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-5 py-4 font-semibold text-forest-900 hover:bg-paper [&::-webkit-details-marker]:hidden">
+                                <Bi bn={f.q} en={f.q_en} stack />
+                                <span
+                                    aria-hidden
+                                    className="mt-0.5 text-xl leading-none text-blood-600 transition group-open:rotate-45"
+                                >
+                                    +
+                                </span>
+                            </summary>
+                            <div className="px-5 pb-4 text-sm text-ink">
+                                <p>{f.a}</p>
+                                <p lang="en" className="mt-1.5 text-muted">
+                                    {f.a_en}
+                                </p>
+                            </div>
+                        </details>
+                    ))}
+                </div>
+            </section>
+
+            {/* 9. More on the site. */}
+            <nav
+                aria-label="More"
+                className="mx-auto mt-10 mb-14 flex max-w-6xl flex-wrap justify-center gap-2 px-4"
+            >
+                {[
+                    {
+                        href: '/eligibility',
+                        label: 'কে রক্ত দিতে পারেন',
+                        Icon: InfoIcon,
+                    },
+                    { href: '/camps', label: 'রক্তদান ক্যাম্প', Icon: HeartIcon },
+                    {
+                        href: '/leaderboard',
+                        label: 'শীর্ষ রক্তদাতা',
+                        Icon: CheckIcon,
+                    },
+                    ...(hasBanks
+                        ? [
+                              {
+                                  href: '/banks',
+                                  label: 'ব্লাড ব্যাংক',
+                                  Icon: BuildingIcon,
+                              },
+                          ]
+                        : []),
+                ].map(({ href, label, Icon }) => (
+                    <Link
+                        key={href}
+                        href={href}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-forest-800 hover:border-forest-600"
+                    >
+                        <Icon className="size-4" />
+                        {label}
+                    </Link>
+                ))}
+            </nav>
         </>
     );
 }

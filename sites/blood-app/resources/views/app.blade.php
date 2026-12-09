@@ -5,11 +5,25 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#06281e">
         <meta name="csp-nonce" content="{{ Vite::cspNonce() }}">
-        <meta name="description" content="{{ $description ?? 'প্রাক্তন সবুজিয়ান পরিষদের রক্তদাতা তালিকা: রক্ত খুঁজুন, অনুরোধ পাঠান, রক্তদাতা হোন। Find blood donors, request blood, become a donor.' }}">
+        @php($seo = \App\Support\Seo::forRoute(request()->route()?->getName()))
+        <meta name="description" content="{{ $description ?? $seo['description'] }}">
+        <meta name="robots" content="{{ $seo['robots'] }}">
+        <link rel="canonical" href="{{ $seo['canonical'] }}">
         <meta property="og:site_name" content="ExSabujian Blood">
-        <meta property="og:title" content="{{ $ogTitle ?? 'রক্তদান · ExSabujian Blood' }}">
-        <meta property="og:description" content="{{ $description ?? 'রক্ত খুঁজুন, অনুরোধ পাঠান, রক্তদাতা হোন। Find blood donors and request blood.' }}">
+        <meta property="og:title" content="{{ $ogTitle ?? $seo['title'] }}">
+        <meta property="og:description" content="{{ $description ?? $seo['description'] }}">
         <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ $seo['canonical'] }}">
+        <meta property="og:locale" content="bn_BD">
+        <meta property="og:locale:alternate" content="en_US">
+        <meta property="og:image" content="{{ $seo['image'] }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="ExSabujian Blood: জরুরি রক্ত খুঁজুন, রক্ত দিন">
+        <meta name="twitter:card" content="summary_large_image">
+        @if (request()->routeIs('home'))
+            <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! \App\Support\Seo::homeJsonLd() !!}</script>
+        @endif
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
@@ -18,10 +32,15 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ $ogTitle ?? 'ExSabujian Blood' }}</title>
+            <title>{{ $ogTitle ?? $seo['title'] }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
+        <noscript>
+            <h1>{{ $seo['title'] }}</h1>
+            <p>{{ $seo['description'] }}</p>
+            <p><a href="/requests/new">রক্তের অনুরোধ পাঠান · Request blood</a> · <a href="/donors">রক্তদাতা খুঁজুন · Find donors</a> · <a href="/join">রক্তদাতা হোন · Become a donor</a> · <a href="/eligibility">কে রক্ত দিতে পারেন</a></p>
+        </noscript>
     </body>
 </html>

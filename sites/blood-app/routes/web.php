@@ -8,9 +8,11 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\RequestController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/donors', [DonorController::class, 'index'])->name('donors');
 Route::get('/banks', [DirectoryController::class, 'banks'])->name('banks');
 Route::get('/leaderboard', [DirectoryController::class, 'leaderboard'])->name('leaderboard');
