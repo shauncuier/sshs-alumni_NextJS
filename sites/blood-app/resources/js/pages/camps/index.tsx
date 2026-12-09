@@ -1,0 +1,101 @@
+import { Head, Link } from '@inertiajs/react';
+import { MapPinIcon, TentIcon } from '@/components/icons';
+import { EmptyState, PageHeader } from '@/components/ui';
+import { bnDigits } from '@/lib/blood';
+
+export type CampCard = {
+    id: number;
+    title: string;
+    title_bn: string | null;
+    venue: string;
+    district_name: string;
+    date: string;
+    day: string;
+    month: string;
+    time: string;
+    organizer: string | null;
+    capacity: number | null;
+    registered: number;
+    upcoming: boolean;
+};
+
+export function CampRow({ c }: { c: CampCard }) {
+    return (
+        <Link
+            href={`/camps/${c.id}`}
+            className="flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-card transition hover:-translate-y-px"
+        >
+            <span
+                className={
+                    c.upcoming
+                        ? 'flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-forest-900 text-white'
+                        : 'flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-paper text-muted'
+                }
+            >
+                <span className="text-2xl leading-none font-bold">
+                    {bnDigits(c.day)}
+                </span>
+                <span className="text-xs">{c.month}</span>
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-forest-900">
+                    {c.title_bn || c.title}
+                </span>
+                <span className="mt-0.5 flex items-center gap-1 text-sm text-muted">
+                    <MapPinIcon className="size-3.5" />{' '}
+                    <span className="truncate">
+                        {c.venue}, {c.district_name}
+                    </span>
+                </span>
+                <span className="mt-0.5 block text-xs text-muted">
+                    {c.time} ·{' '}
+                    {c.upcoming
+                        ? `${bnDigits(c.registered)}${c.capacity ? `/${bnDigits(c.capacity)}` : ''} জন নিবন্ধিত`
+                        : `${bnDigits(c.registered)} জন রক্ত দিয়েছেন`}
+                </span>
+            </span>
+        </Link>
+    );
+}
+
+export default function Camps({
+    upcoming,
+    past,
+}: {
+    upcoming: CampCard[];
+    past: CampCard[];
+}) {
+    return (
+        <div className="mx-auto max-w-3xl px-4 py-6 md:py-10">
+            <Head title="রক্তদান ক্যাম্প" />
+            <PageHeader title="রক্তদান ক্যাম্প" en="Blood donation camps" />
+            {upcoming.length === 0 ? (
+                <EmptyState
+                    icon={<TentIcon />}
+                    title="শিগগিরই কোনো ক্যাম্প নেই · No camps coming up"
+                />
+            ) : (
+                <div className="flex flex-col gap-3">
+                    {upcoming.map((c) => (
+                        <CampRow key={c.id} c={c} />
+                    ))}
+                </div>
+            )}
+            {past.length > 0 && (
+                <section className="mt-10">
+                    <h2 className="mb-3 text-lg font-bold text-forest-900">
+                        আগের ক্যাম্প{' '}
+                        <small lang="en" className="text-sm">
+                            Past camps
+                        </small>
+                    </h2>
+                    <div className="flex flex-col gap-3">
+                        {past.map((c) => (
+                            <CampRow key={c.id} c={c} />
+                        ))}
+                    </div>
+                </section>
+            )}
+        </div>
+    );
+}

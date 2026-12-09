@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+@source '../views';
+
+@theme {
+    --font-sans:
+        var(--font-noto-sans-bengali), 'Noto Sans Bengali', ui-sans-serif,
+        system-ui, 'Segoe UI', Roboto, sans-serif;
+
+    /* Brand: dark green + amber of প্রাক্তন সবুজিয়ান পরিষদ, blood red for urgency. */
+    --color-forest-50: #eef6f2;
+    --color-forest-100: #d5e9df;
+    --color-forest-200: #a9d2bf;
+    --color-forest-600: #12553f;
+    --color-forest-700: #0c4030;
+    --color-forest-800: #093325;
+    --color-forest-900: #06281e;
+    --color-amber-brand: #f5b301;
+    --color-amber-soft: #fff5d6;
+    --color-blood-50: #fdf0f1;
+    --color-blood-100: #fadadd;
+    --color-blood-500: #d42a3c;
+    --color-blood-600: #b81d2e;
+    --color-blood-700: #941624;
+    --color-ink: #17201c;
+    --color-muted: #5b6b64;
+    --color-line: #dfe6e2;
+    --color-paper: #f7f8f6;
+
+    --radius-card: 1rem;
+    --shadow-card:
+        0 1px 2px rgb(6 40 30 / 0.06), 0 4px 16px rgb(6 40 30 / 0.06);
+}
+
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+    body {
+        @apply bg-paper text-ink;
+        font-feature-settings: 'tnum';
+    }
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-amber-brand;
+    }
+    small[lang='en'],
+    .en {
+        @apply font-normal text-muted;
+    }
+}
+
+/* Smooth page changes where the browser supports it. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+    .fade-in {
+        animation: fade-in 0.25s ease-out both;
+    }
+}
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+/* Phone tab bar leaves room at the bottom of every page. */
+.pb-tabbar {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 48rem) {
+    .pb-tabbar {
+        padding-bottom: 0;
+    }
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: white;
+    }
+}
