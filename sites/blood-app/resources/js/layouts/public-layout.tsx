@@ -148,10 +148,7 @@ export default function PublicLayout({
                                 href="/login"
                                 className={buttonClass('secondary', 'sm')}
                             >
-                                সাইন ইন{' '}
-                                <small lang="en" className="!text-white/70">
-                                    Sign in
-                                </small>
+                                সাইন ইন
                             </Link>
                         )}
                     </div>

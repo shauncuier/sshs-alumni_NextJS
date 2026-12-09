@@ -134,7 +134,7 @@ export default function Home({
                             className="mb-3 flex items-baseline justify-between px-1"
                         >
                             <Bi
-                                bn="① রোগীর রক্তের গ্রুপ"
+                                bn="রোগীর রক্তের গ্রুপ"
                                 en="Patient's group"
                                 className="font-semibold text-forest-900"
                             />
@@ -184,7 +184,7 @@ export default function Home({
                             htmlFor="quick-district"
                             className="mt-4 mb-1.5 block px-1 font-semibold text-forest-900"
                         >
-                            <Bi bn="② হাসপাতাল কোন জেলায়" en="District" />
+                            <Bi bn="হাসপাতাল কোন জেলায়" en="District" />
                         </label>
                         <DistrictSelect
                             id="quick-district"
@@ -228,7 +228,7 @@ export default function Home({
                         >
                             <DropPlusIcon className="size-5" />
                             <Bi
-                                bn="③ অনুরোধ পাঠান"
+                                bn="অনুরোধ পাঠান"
                                 en="Request blood"
                                 enClassName="text-white/80"
                             />
