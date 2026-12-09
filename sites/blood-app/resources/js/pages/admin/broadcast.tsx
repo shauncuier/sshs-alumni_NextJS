@@ -89,7 +89,7 @@ export default function Broadcast({ districts, remaining, log }: Props) {
                                         )}
                                         onClick={() => toggle(g)}
                                         className={cn(
-                                            'h-11 min-w-12 rounded-tag border-2 border-t-4 px-3 font-display text-lg font-bold',
+                                            'h-11 min-w-12 rounded-full border px-3 font-display text-lg font-bold',
                                             form.data.groups.includes(g)
                                                 ? 'border-blood-600 bg-blood-600 text-white'
                                                 : 'border-line bg-white',

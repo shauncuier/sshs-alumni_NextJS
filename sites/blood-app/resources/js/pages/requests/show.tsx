@@ -69,7 +69,7 @@ export default function ShowRequest(props: Props) {
                     }
                 >
                     <div className="flex items-center gap-4">
-                        <span className="flex h-18 w-16 shrink-0 items-center justify-center rounded-tag border-t-8 border-blood-700 bg-white font-display text-3xl font-bold text-blood-700">
+                        <span className="flex h-18 w-16 shrink-0 items-center justify-center rounded-3xl bg-white font-display text-3xl font-bold text-blood-700 shadow-lift">
                             {groupLabel(r.group)}
                         </span>
                         <div className="flex-1">

@@ -74,7 +74,7 @@ export default function AdminLayout({
                         href="/"
                         className="flex items-center gap-2.5 font-display text-lg font-bold text-white"
                     >
-                        <span className="flex h-9 w-8 items-center justify-center rounded-tag border-t-4 border-blood-500 bg-white text-blood-600">
+                        <span className="flex size-9 items-center justify-center rounded-xl bg-white text-blood-600">
                             <DropIcon
                                 className="size-4"
                                 fill="currentColor"
@@ -102,9 +102,9 @@ export default function AdminLayout({
                                 href={i.href}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    'relative flex h-10 shrink-0 items-center gap-2.5 rounded-control px-3 text-sm font-medium transition-colors hover:bg-white/10 hover:text-white',
+                                    'relative flex h-10 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-sm font-medium transition-colors hover:bg-white/10 hover:text-white',
                                     active &&
-                                        'bg-white/10 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-amber-brand',
+                                        'bg-amber-brand font-semibold text-forest-900 hover:bg-amber-brand hover:text-forest-900',
                                 )}
                             >
                                 <Icon className="size-4.5" />
@@ -122,7 +122,7 @@ export default function AdminLayout({
                         href="/logout"
                         method="post"
                         as="button"
-                        className="flex h-10 shrink-0 items-center gap-2.5 rounded-control px-3 text-sm font-medium text-forest-200 transition-colors hover:bg-blood-600 hover:text-white md:mt-auto md:border-t md:border-white/10 md:pt-0"
+                        className="flex h-10 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-sm font-medium text-forest-200 transition-colors hover:bg-blood-600 hover:text-white md:mt-auto md:border-t md:border-white/10 md:pt-0"
                     >
                         <LogOutIcon className="size-4.5" />
                         সাইন আউট

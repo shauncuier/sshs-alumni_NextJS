@@ -33,7 +33,7 @@ export function Logo({ className }: { className?: string }) {
             className={cn('flex items-center gap-2.5', className)}
             aria-label="রক্তদান হোম / Home"
         >
-            <span className="flex h-10 w-9 items-center justify-center rounded-tag border-t-[5px] border-blood-500 bg-white text-blood-600">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-white text-blood-600 shadow-card">
                 <DropIcon
                     className="size-5"
                     fill="currentColor"
@@ -74,12 +74,12 @@ export default function PublicLayout({
                     {props.banner}
                 </div>
             )}
-            <header className="sticky top-0 z-40 border-b border-white/10 bg-forest-900">
+            <header className="sticky top-0 z-40 bg-forest-900/95 backdrop-blur-md">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
                     <Logo />
                     <nav
                         aria-label="Main"
-                        className="ml-6 hidden flex-1 items-stretch gap-1 self-stretch md:flex"
+                        className="ml-6 hidden flex-1 items-center gap-1 md:flex"
                     >
                         {nav.map((n) => (
                             <Link
@@ -89,7 +89,7 @@ export default function PublicLayout({
                                 aria-current={
                                     isActive(url, n.href) ? 'page' : undefined
                                 }
-                                className="relative px-3 py-5 text-sm font-medium text-forest-100 transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t after:bg-amber-brand after:opacity-0 hover:text-white aria-[current=page]:text-white aria-[current=page]:after:opacity-100"
+                                className="rounded-full px-3.5 py-2 text-sm font-medium text-forest-100 transition-colors hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/15 aria-[current=page]:text-white"
                             >
                                 {n.bn}
                             </Link>
@@ -110,7 +110,7 @@ export default function PublicLayout({
                             <Link
                                 href="/admin"
                                 aria-label="Admin"
-                                className="flex h-10 items-center gap-1.5 rounded-control px-2.5 text-sm font-semibold text-amber-brand ring-1 ring-amber-brand/50 hover:bg-amber-brand/15"
+                                className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-amber-brand ring-1 ring-amber-brand/50 hover:bg-amber-brand/15"
                             >
                                 <ShieldIcon className="size-4" />
                                 <span className="hidden sm:inline">অ্যাডমিন</span>
@@ -138,7 +138,7 @@ export default function PublicLayout({
                                     as="button"
                                     aria-label="Sign out"
                                     title="সাইন আউট · Sign out"
-                                    className="flex size-10 items-center justify-center rounded-control text-forest-100 hover:bg-white/10 hover:text-white"
+                                    className="flex size-10 items-center justify-center rounded-full text-forest-100 hover:bg-white/10 hover:text-white"
                                 >
                                     <LogOutIcon className="size-4.5" />
                                 </Link>
@@ -146,7 +146,7 @@ export default function PublicLayout({
                         ) : (
                             <Link
                                 href="/login"
-                                className="flex h-10 items-center rounded-control px-3 text-sm font-medium text-white ring-1 ring-white/25 hover:bg-white/10"
+                                className="flex h-10 items-center rounded-full px-4 text-sm font-medium text-white ring-1 ring-white/25 hover:bg-white/10"
                             >
                                 সাইন ইন{' '}
                                 <small lang="en" className="!text-forest-200">
@@ -162,7 +162,7 @@ export default function PublicLayout({
                 {children}
             </main>
 
-            <footer className="no-print pb-tabbar mt-16 bg-forest-900 text-forest-100">
+            <footer className="no-print pb-tabbar mt-16 rounded-t-[2rem] bg-forest-900 text-forest-100">
                 <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-6 px-4 py-8 text-sm">
                     <div>
                         <div className="font-display text-lg font-semibold text-white">
@@ -218,7 +218,7 @@ function TabBar({ url, signedIn }: { url: string; signedIn: boolean }) {
     return (
         <nav
             aria-label="Main (phone)"
-            className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+            className="no-print fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-full bg-white/90 shadow-lift ring-1 ring-black/5 backdrop-blur-md md:hidden"
         >
             <ul className="grid grid-cols-5">
                 {tabs.map((t) => {
@@ -236,12 +236,12 @@ function TabBar({ url, signedIn }: { url: string; signedIn: boolean }) {
                                 className={cn(
                                     'relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium',
                                     active
-                                        ? 'text-forest-900 before:absolute before:inset-x-5 before:top-0 before:h-[3px] before:rounded-b before:bg-blood-600'
+                                        ? 'font-semibold text-blood-600'
                                         : 'text-muted',
                                 )}
                             >
                                 {t.primary ? (
-                                    <span className="-mt-6 flex size-13 items-center justify-center rounded-full bg-blood-600 text-white shadow-lift ring-4 ring-white">
+                                    <span className="-mt-7 flex size-14 items-center justify-center rounded-full bg-linear-to-br from-blood-500 to-blood-700 text-white shadow-glow ring-4 ring-paper">
                                         <Icon className="size-6" />
                                     </span>
                                 ) : (

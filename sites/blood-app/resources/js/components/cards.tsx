@@ -27,7 +27,7 @@ const statusText: Record<RequestStatus, [string, string, string]> = {
 
 /** Rows of requests or donors share one ruled panel instead of separate cards. */
 export const rowList =
-    'divide-y divide-line overflow-hidden rounded-card border border-line bg-white';
+    'divide-y divide-line/70 overflow-hidden rounded-card bg-white shadow-card';
 
 export function StatusPill({ status }: { status: RequestStatus }) {
     const [bn, en, cls] = statusText[status];

@@ -11,19 +11,19 @@ type Variant =
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-    primary: 'bg-blood-600 text-white hover:bg-blood-700',
+    primary: 'bg-blood-600 text-white shadow-glow hover:bg-blood-700',
     secondary: 'bg-forest-900 text-white hover:bg-forest-800',
     amber: 'bg-amber-brand text-forest-900 hover:brightness-95',
     outline:
-        'border border-line bg-white text-forest-900 hover:border-forest-600',
-    ghost: 'text-forest-700 hover:bg-forest-50',
+        'border border-line bg-white text-forest-900 shadow-card hover:border-forest-200 hover:bg-forest-50',
+    ghost: 'text-forest-700 hover:bg-forest-100/60',
     'danger-outline':
-        'border border-blood-100 bg-white text-blood-600 hover:border-blood-600',
+        'border border-blood-100 bg-white text-blood-600 hover:bg-blood-50',
 };
 const sizes: Record<Size, string> = {
-    sm: 'h-10 px-3.5 text-sm gap-1.5',
-    md: 'h-11 px-4 text-[0.95rem] gap-2',
-    lg: 'h-13 px-6 text-base gap-2',
+    sm: 'h-10 px-4 text-sm gap-1.5',
+    md: 'h-11 px-5 text-[0.95rem] gap-2',
+    lg: 'h-14 px-7 text-base gap-2',
 };
 
 export function buttonClass(
@@ -32,7 +32,7 @@ export function buttonClass(
     className?: string,
 ) {
     return cn(
-        'inline-flex items-center justify-center rounded-control font-semibold whitespace-nowrap transition-[background-color,border-color,transform] duration-150 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[background-color,border-color,box-shadow,transform] duration-200 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
         className,
@@ -73,10 +73,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn(
-                'rounded-card border border-line bg-white',
-                className,
-            )}
+            className={cn('rounded-card bg-white shadow-card', className)}
             {...props}
         />
     );
@@ -96,12 +93,12 @@ export function PageHeader({
     return (
         <div
             className={cn(
-                'mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4',
+                'mb-6 flex flex-wrap items-end justify-between gap-3',
                 className,
             )}
         >
             <div>
-                <h1 className="text-[1.75rem] leading-tight font-bold text-forest-900 md:text-4xl">
+                <h1 className="text-[1.875rem] leading-tight font-bold text-forest-900 md:text-[2.5rem]">
                     {title}
                 </h1>
                 {en && (
@@ -154,7 +151,7 @@ export function Field({
 }
 
 const control =
-    'w-full rounded-control border border-line bg-white px-3.5 text-base text-ink placeholder:text-muted/70 transition-colors focus:border-forest-600 focus:ring-3 focus:ring-forest-100 focus:outline-none aria-invalid:border-blood-500';
+    'w-full rounded-control border border-line bg-white px-4 text-base text-ink placeholder:text-muted/70 transition-[border-color,box-shadow] focus:border-forest-600 focus:ring-4 focus:ring-forest-100 focus:outline-none aria-invalid:border-blood-500';
 
 export function Input({ className, ...props }: React.ComponentProps<'input'>) {
     return <input className={cn(control, 'h-12', className)} {...props} />;
@@ -191,16 +188,16 @@ export function Alert({
     className?: string;
 }) {
     const tones = {
-        info: 'border-forest-600 bg-forest-50 text-forest-800',
-        success: 'border-forest-600 bg-forest-50 text-forest-800',
-        warning: 'border-amber-brand bg-amber-soft text-ink',
-        error: 'border-blood-600 bg-blood-50 text-blood-700',
+        info: 'bg-forest-50 text-forest-800',
+        success: 'bg-forest-50 text-forest-800',
+        warning: 'bg-amber-soft text-ink',
+        error: 'bg-blood-50 text-blood-700',
     };
     return (
         <div
             role={tone === 'error' ? 'alert' : 'status'}
             className={cn(
-                'rounded-control border-l-4 px-4 py-3 text-sm',
+                'rounded-control px-4 py-3 text-sm',
                 tones[tone],
                 className,
             )}
@@ -220,7 +217,7 @@ export function EmptyState({
     children?: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-col items-center gap-3 rounded-card border border-line bg-white px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-card bg-white px-6 py-12 text-center shadow-card">
             {icon && (
                 <div className="flex size-14 items-center justify-center rounded-full bg-forest-50 text-forest-600 [&_svg]:size-7">
                     {icon}
@@ -253,7 +250,7 @@ export function StatTile({
         amber: 'text-amber-ink',
     };
     return (
-        <Card className="px-4 py-3.5">
+        <Card className="px-5 py-4">
             <div
                 className={cn(
                     'num text-3xl leading-none font-bold md:text-4xl',

@@ -29,15 +29,18 @@
     --color-blood-700: #941624;
     --color-ink: #0f1f19;
     --color-muted: #56665f;
-    --color-line: #d6e0da;
-    --color-paper: #f1f5f3;
+    --color-line: #e2e8e5;
+    --color-paper: #f3f6f4;
 
-    /* Radius by rank: panels > controls > tags. */
-    --radius-card: 1rem;
-    --radius-control: 0.625rem;
-    --radius-tag: 0.375rem;
-    --shadow-card: 0 1px 0 rgb(6 40 30 / 0.04);
-    --shadow-lift: 0 10px 30px -12px rgb(6 40 30 / 0.35);
+    /* Soft app look: big rounded cards, soft layered shadows, pill buttons. */
+    --radius-card: 1.5rem;
+    --radius-control: 0.875rem;
+    --radius-tag: 1rem;
+    --shadow-card:
+        0 1px 2px rgb(15 31 25 / 0.04), 0 6px 20px -6px rgb(15 31 25 / 0.08);
+    --shadow-lift:
+        0 2px 6px rgb(15 31 25 / 0.06), 0 18px 40px -12px rgb(15 31 25 / 0.22);
+    --shadow-glow: 0 10px 24px -8px rgb(184 29 46 / 0.55);
 }
 
 @layer base {
@@ -45,7 +48,7 @@
         -webkit-tap-highlight-color: transparent;
         /* Sticky header (and phone tab bar) never hide the focused element. */
         scroll-padding-top: 5rem;
-        scroll-padding-bottom: 5.5rem;
+        scroll-padding-bottom: 7rem;
     }
     body {
         @apply bg-paper text-ink;
@@ -98,7 +101,7 @@
 
 /* Phone tab bar leaves room at the bottom of every page. */
 .pb-tabbar {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 48rem) {
     .pb-tabbar {

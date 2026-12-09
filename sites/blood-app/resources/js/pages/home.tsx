@@ -73,10 +73,10 @@ export default function Home({
             <Head title="জরুরি রক্ত খুঁজুন, রক্ত দিন" />
 
             {/* 1. Hero: three taps to a request. */}
-            <section className="bg-forest-900 text-white">
+            <section className="rounded-b-[2rem] bg-linear-to-br from-blood-600 via-blood-700 to-[#5a0c16] text-white md:rounded-b-[3rem]">
                 <div className="mx-auto grid max-w-6xl gap-5 px-4 pt-5 pb-8 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-8 md:gap-12 md:pt-14 md:pb-16">
                     <div className="">
-                        <p className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amber-brand md:mb-3">
+                        <p className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white md:mb-3">
                             <HeartIcon className="size-3.5" /> প্রাক্তন সবুজিয়ান
                             পরিষদের বিনামূল্যে সেবা
                         </p>
@@ -89,11 +89,11 @@ export default function Home({
                         </h1>
                         <p
                             lang="en"
-                            className="mt-1.5 text-sm text-forest-200 md:mt-2 md:text-base"
+                            className="mt-1.5 text-sm text-white/75 md:mt-2 md:text-base"
                         >
                             Need blood urgently? Reach ready donors in a minute.
                         </p>
-                        <p className="mt-4 hidden max-w-md text-forest-100 sm:block">
+                        <p className="mt-4 hidden max-w-md text-white/85 sm:block">
                             {bnDigits(stats.donors)} জন রক্তদাতা — সবুজিয়ান পরিবারের
                             সদস্য ও স্বেচ্ছাসেবী। এখনই{' '}
                             <b className="text-white">
@@ -101,7 +101,7 @@ export default function Home({
                             </b>{' '}
                             রক্ত দিতে প্রস্তুত।
                         </p>
-                        <ul className="mt-5 hidden flex-col gap-2 text-sm text-forest-100 md:flex">
+                        <ul className="mt-5 hidden flex-col gap-2 text-sm text-white/90 md:flex">
                             {[
                                 ['সম্পূর্ণ বিনামূল্যে', 'Free, always'],
                                 [
@@ -118,7 +118,7 @@ export default function Home({
                                     <Bi
                                         bn={bn}
                                         en={en}
-                                        enClassName="!text-forest-200"
+                                        enClassName="!text-white/70"
                                     />
                                 </li>
                             ))}
@@ -156,10 +156,10 @@ export default function Home({
                                         aria-pressed={on}
                                         onClick={() => setGroup(on ? null : g)}
                                         className={cn(
-                                            'flex flex-col items-center justify-center rounded-tag border-2 border-t-[6px] py-2 transition-colors active:scale-95',
+                                            'flex flex-col items-center justify-center rounded-2xl border-2 py-2.5 transition-[background-color,border-color,box-shadow] active:scale-95',
                                             on
-                                                ? 'border-blood-600 bg-blood-600 text-white shadow-lift'
-                                                : 'border-blood-600 bg-white text-blood-700 hover:bg-blood-50',
+                                                ? 'border-blood-600 bg-blood-600 text-white shadow-glow'
+                                                : 'border-transparent bg-blood-50 text-blood-700 hover:border-blood-500',
                                         )}
                                     >
                                         <span className="font-display text-2xl leading-tight font-bold tabular-nums md:text-3xl">
@@ -249,10 +249,10 @@ export default function Home({
 
             {/* 2. Live numbers. */}
             <section
-                className="mx-auto -mt-1 max-w-6xl px-4"
+                className="relative mx-auto -mt-6 max-w-6xl px-4 md:-mt-8"
                 aria-label="Numbers"
             >
-                <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-b-card border border-t-0 border-line bg-white text-center">
+                <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-card bg-white text-center shadow-lift">
                     {[
                         [stats.ready, 'প্রস্তুত দাতা', 'Ready donors'],
                         [stats.open, 'খোলা অনুরোধ', 'Open requests'],
@@ -326,7 +326,7 @@ export default function Home({
                     ].map((c) => (
                         <li
                             key={c.t}
-                            className="flex gap-3 rounded-card border border-line bg-white p-4"
+                            className="flex gap-3 rounded-card bg-white p-4 shadow-card"
                         >
                             <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-blood-50 text-blood-600">
                                 <c.icon className="size-5" />
@@ -388,7 +388,7 @@ export default function Home({
                     লাল রক্তকণিকার (whole blood / RBC) সাধারণ নিয়ম। চূড়ান্ত সিদ্ধান্ত
                     হাসপাতালের ক্রসম্যাচ।
                 </p>
-                <div className="mt-5 overflow-hidden rounded-card border border-line bg-white">
+                <div className="mt-5 overflow-hidden rounded-card bg-white shadow-card">
                     <table className="w-full text-sm">
                         <thead className="bg-paper text-left text-xs text-muted">
                             <tr>
@@ -508,7 +508,7 @@ export default function Home({
                 aria-labelledby="faq"
             >
                 <SectionTitle id="faq" bn="প্রায়ই জিজ্ঞাসিত প্রশ্ন" en="Questions" />
-                <div className="mt-5 divide-y divide-line overflow-hidden rounded-card border border-line bg-white">
+                <div className="mt-5 divide-y divide-line overflow-hidden rounded-card bg-white shadow-card">
                     {faq.map((f) => (
                         <details key={f.q_en} className="group">
                             <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-5 py-4 font-semibold text-forest-900 hover:bg-paper [&::-webkit-details-marker]:hidden">

@@ -12,7 +12,7 @@ export function FilterTabs({
     onChange: (v: string) => void;
 }) {
     return (
-        <div className="flex gap-1 overflow-x-auto rounded-control border border-line bg-white p-1">
+        <div className="flex gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-card">
             {options.map(([k, l]) => (
                 <button
                     key={k}
@@ -20,7 +20,7 @@ export function FilterTabs({
                     onClick={() => onChange(k)}
                     aria-pressed={value === k}
                     className={cn(
-                        'h-9 shrink-0 rounded-[0.4rem] px-3 text-sm font-semibold transition-colors',
+                        'h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors',
                         value === k
                             ? 'bg-forest-900 text-white'
                             : 'text-muted hover:bg-paper',
@@ -41,7 +41,7 @@ export function Table({
     children: React.ReactNode;
 }) {
     return (
-        <div className="overflow-x-auto rounded-card border border-line bg-white">
+        <div className="overflow-x-auto rounded-card bg-white shadow-card">
             <table className="w-full min-w-[44rem] text-sm">
                 <thead className="border-b border-line bg-paper text-left text-xs text-muted">
                     <tr>
@@ -70,7 +70,7 @@ export function SmallBtn({ className, ...p }: React.ComponentProps<'button'>) {
         <button
             type="button"
             className={cn(
-                'h-8 rounded-[0.4rem] border border-line bg-white px-2.5 text-xs font-semibold transition-colors hover:border-forest-600 disabled:opacity-40',
+                'h-8 rounded-full border border-line bg-white px-3 text-xs font-semibold transition-colors hover:border-forest-600 disabled:opacity-40',
                 className,
             )}
             {...p}

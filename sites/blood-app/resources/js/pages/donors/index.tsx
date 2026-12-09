@@ -85,7 +85,7 @@ export default function Donors({
                         aria-selected={!filters.group}
                         onClick={() => go({ group: null })}
                         className={cn(
-                            'h-11 shrink-0 rounded-tag border-2 border-t-4 px-4 text-sm font-semibold transition-colors',
+                            'h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors',
                             !filters.group
                                 ? 'border-forest-900 bg-forest-900 text-white'
                                 : 'border-line bg-white text-ink',
@@ -101,7 +101,7 @@ export default function Donors({
                             aria-selected={filters.group === g}
                             onClick={() => go({ group: g })}
                             className={cn(
-                                'h-11 min-w-12 shrink-0 rounded-tag border-2 border-t-4 px-3 font-display text-lg font-bold tabular-nums transition-colors',
+                                'h-11 min-w-12 shrink-0 rounded-full border px-3 font-display text-lg font-bold tabular-nums transition-colors',
                                 filters.group === g
                                     ? 'border-blood-600 bg-blood-600 text-white'
                                     : 'border-line bg-white text-forest-900 hover:border-blood-500',

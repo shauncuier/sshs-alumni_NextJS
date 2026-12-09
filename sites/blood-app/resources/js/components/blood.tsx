@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import type { BloodGroup, DivisionOption } from '@/types';
 import { Select } from './ui';
 
-/** Blood group as a blood-bag label tag. */
+/** Blood group as a soft rounded tile. */
 export function GroupBadge({
     group,
     size = 'md',
@@ -13,19 +13,16 @@ export function GroupBadge({
     size?: 'sm' | 'md' | 'lg';
     muted?: boolean;
 }) {
-    // Drawn like the group label printed on a blood bag: thick band on top, big letters.
     const sizes = {
-        sm: 'h-10 w-9 border-t-4 text-sm',
-        md: 'h-13 w-12 border-t-[6px] text-xl',
-        lg: 'h-18 w-16 border-t-8 text-3xl',
+        sm: 'size-10 rounded-xl text-sm',
+        md: 'size-13 rounded-2xl text-lg',
+        lg: 'size-18 rounded-3xl text-3xl',
     };
     return (
         <span
             className={cn(
-                'inline-flex shrink-0 items-center justify-center rounded-tag border-2 bg-white font-display leading-none font-bold tracking-tight tabular-nums',
-                muted
-                    ? 'border-line text-muted'
-                    : 'border-blood-600 text-blood-700',
+                'inline-flex shrink-0 items-center justify-center font-display leading-none font-bold tracking-tight tabular-nums',
+                muted ? 'bg-paper text-muted' : 'bg-blood-50 text-blood-600',
                 sizes[size],
             )}
             aria-label={`Blood group ${group}`}
@@ -75,8 +72,8 @@ export function GroupChips({
                         />
                         <span
                             className={cn(
-                                'flex h-13 cursor-pointer items-center justify-center rounded-tag border-2 border-t-[6px] border-line bg-white font-display text-xl font-bold text-forest-900 tabular-nums transition-colors',
-                                'peer-checked:border-blood-600 peer-checked:bg-blood-600 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-brand hover:border-blood-500',
+                                'flex h-13 cursor-pointer items-center justify-center rounded-tag border border-line bg-white font-display text-xl font-bold text-forest-900 tabular-nums transition-[background-color,border-color,box-shadow]',
+                                'peer-checked:border-blood-600 peer-checked:bg-blood-600 peer-checked:text-white peer-checked:shadow-glow peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-brand hover:border-blood-500',
                             )}
                         >
                             {groupLabel(g)}
