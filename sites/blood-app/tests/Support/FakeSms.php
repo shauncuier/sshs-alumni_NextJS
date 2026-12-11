@@ -31,7 +31,7 @@ class FakeSms extends Sms
     public function lastCode(string $phone): ?string
     {
         foreach (array_reverse($this->to($phone, 'otp')) as $s) {
-            if (preg_match('/code is (\d{6})/', $s['message'], $m)) {
+            if (preg_match('/OTP is (\d{4})/', $s['message'], $m)) {
                 return $m[1];
             }
         }

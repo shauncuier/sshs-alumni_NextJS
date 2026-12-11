@@ -25,7 +25,9 @@ return [
     ],
 
     'otp' => [
-        'length' => 6,
+        // Brand and length are fixed by the gateway's approved OTP template: "Your ExSabujian OTP is XXXX".
+        'brand' => env('OTP_BRAND_NAME', 'ExSabujian'),
+        'length' => 4,
         'ttl_minutes' => 10,
         'max_attempts' => 5,
     ],

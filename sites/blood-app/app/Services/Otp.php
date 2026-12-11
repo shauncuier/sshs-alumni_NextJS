@@ -29,7 +29,7 @@ class Otp
             RateLimiter::hit($key, $decay);
         }
 
-        $length = (int) config('blood.otp.length', 6);
+        $length = (int) config('blood.otp.length', 4);
         $code = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
         OtpCode::where('phone', $phone)->whereNull('used_at')->update(['used_at' => now()]);
         OtpCode::create([

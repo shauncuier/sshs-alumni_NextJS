@@ -11,9 +11,13 @@ final class SmsText
 {
     private const BRAND = 'ExSabujian Blood';
 
+    /**
+     * Must match the OTP template approved by BulkSMSBD word for word ("Your {Brand} OTP is XXXX",
+     * brand ExSabujian, 4 digits). Any other text is accepted by the gateway but never delivered.
+     */
     public static function otp(string $code): string
     {
-        return self::BRAND.": your code is $code. It works for 10 minutes. Do not share it.";
+        return 'Your '.config('blood.otp.brand', 'ExSabujian')." OTP is $code";
     }
 
     /** To a donor: who needs what, and the link to answer. */

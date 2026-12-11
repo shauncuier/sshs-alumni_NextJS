@@ -386,7 +386,7 @@ function ConfirmStep({ pending }: { pending: NonNullable<Props['pending']> }) {
                     <b className="text-ink tabular-nums">
                         {pending.contact_phone}
                     </b>{' '}
-                    নম্বরে ৬ সংখ্যার কোড পাঠানো হয়েছে। কোড দিলেই দাতাদের কাছে অনুরোধ যাবে।
+                    নম্বরে ৪ সংখ্যার কোড পাঠানো হয়েছে। কোড দিলেই দাতাদের কাছে অনুরোধ যাবে।
                 </p>
                 <form
                     onSubmit={(ev) => {
@@ -405,9 +405,9 @@ function ConfirmStep({ pending }: { pending: NonNullable<Props['pending']> }) {
                             id="code"
                             inputMode="numeric"
                             autoComplete="one-time-code"
-                            maxLength={6}
+                            maxLength={4}
                             autoFocus
-                            placeholder="••••••"
+                            placeholder="••••"
                             className="text-center text-2xl font-bold tracking-[0.5em]"
                             value={form.data.code}
                             onChange={(ev) =>

@@ -5,7 +5,7 @@ import { PhoneIcon } from './icons';
 import { Button, Field, Input } from './ui';
 
 /**
- * Phone number, then a 6-digit SMS code. Posts to /login/code and /login/verify;
+ * Phone number, then a 4-digit SMS code. Posts to /login/code and /login/verify;
  * the server decides where to go next (signed in, or on to the donor form).
  */
 export function PhoneVerify({ codeSentTo }: { codeSentTo?: string | null }) {
@@ -92,10 +92,10 @@ export function PhoneVerify({ codeSentTo }: { codeSentTo?: string | null }) {
                             <b className="text-ink tabular-nums">
                                 {code.data.phone}
                             </b>{' '}
-                            নম্বরে ৬ সংখ্যার কোড পাঠানো হয়েছে।
+                            নম্বরে ৪ সংখ্যার কোড পাঠানো হয়েছে।
                         </>
                     }
-                    en="We sent a 6-digit code."
+                    en="We sent a 4-digit code."
                 />
             </p>
             <Field
@@ -110,8 +110,8 @@ export function PhoneVerify({ codeSentTo }: { codeSentTo?: string | null }) {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     pattern="[0-9০-৯]*"
-                    maxLength={6}
-                    placeholder="••••••"
+                    maxLength={4}
+                    placeholder="••••"
                     className="text-center text-2xl font-bold tracking-[0.5em]"
                     value={code.data.code}
                     onChange={(e) =>
