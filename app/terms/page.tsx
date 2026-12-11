@@ -55,7 +55,7 @@ export default function TermsPage() {
 
           <Part id="terms" title="Terms of use">
             <p>
-              Anyone can read the public pages. Membership is for former students of {schoolInfo.name}; the committee checks each registration
+              Anyone can read the public pages. Membership is only for former students who completed their SSC at {schoolInfo.name}; the committee checks each registration
               before an account is approved, and may refuse or remove an account that gives false details.
             </p>
             <p>When you use the site, please:</p>

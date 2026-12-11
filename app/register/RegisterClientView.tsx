@@ -68,9 +68,21 @@ export default function RegisterClientView({ initialEvent, source, compact = fal
           Membership is through the <strong>{event.title}</strong> registration. Fill in your details, pay, and enter your
           transaction ID; the committee confirms your payment and verifies your membership together.
           {!isAuthed && (
-            <> New members add a profile photo and a document that shows they studied at SSGHS (for example an SSC certificate or marksheet).</>
+            <> New members add a profile photo and a document that shows they passed SSC from SSGHS (for example an SSC certificate or marksheet).</>
           )}
         </p>
+      )}
+
+      {event?.isMembershipEvent && !registration && !alreadyMember && !waiting && (
+        <div role="note" className="flex gap-2.5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950">
+          <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="font-bold">শুধুমাত্র এই বিদ্যালয় থেকে এসএসসি পাস করা প্রাক্তন শিক্ষার্থীরাই সদস্য হতে পারবেন।</p>
+            <p className="text-amber-900">
+              Membership is only for former students who completed their SSC at Sabuj Shikshayatan Government High School.
+            </p>
+          </div>
+        </div>
       )}
 
       <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">

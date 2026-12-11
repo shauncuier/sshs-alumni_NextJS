@@ -242,7 +242,7 @@ export default function FilledRegistrationForm({ form }: { form: Form }) {
       </div>
 
       <div className="declare">
-        আমি ঘোষণা করছি যে উপরের সব তথ্য সত্য এবং আমি সবুজ শিক্ষায়তন সরকারি উচ্চ বিদ্যালয়ের প্রাক্তন শিক্ষার্থী। কমিটি পেমেন্ট ও প্রমাণপত্র যাচাই করে আমার রেজিস্ট্রেশন নিশ্চিত করবে।
+        আমি ঘোষণা করছি যে উপরের সব তথ্য সত্য এবং আমি সবুজ শিক্ষায়তন সরকারি উচ্চ বিদ্যালয় থেকে এসএসসি পাস করা প্রাক্তন শিক্ষার্থী। কমিটি পেমেন্ট ও প্রমাণপত্র যাচাই করে আমার রেজিস্ট্রেশন নিশ্চিত করবে।
         <br />
         <span className="en">{form.channel === "online" ? "Agreed to online when registering on the website." : "Signed on the paper form."}</span>
       </div>
