@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Changed
+
+- The join form on /register and /jubilee now says, in Bangla and English, that membership is only for former students who completed their SSC at the school. The terms of use and the signed declaration on the printed form say the same.
+
 ## [1.17.5] - 2026-12-09
 
 ### Fixed
