@@ -8,6 +8,12 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.7] - 2026-12-12
+
+### Fixed
+
+- The site builds again on the server: the Next.js type check no longer looks at the separate blood app under `sites/`. v1.17.6 never went live because of this; it ships with this release.
+
 ## [1.17.6] - 2026-12-12
 
 ### Changed
@@ -384,7 +390,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.6...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.7...HEAD
+[1.17.7]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.6...v1.17.7
 [1.17.6]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.5...v1.17.6
 [1.17.5]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.4...v1.17.5
 [1.17.4]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.3...v1.17.4
