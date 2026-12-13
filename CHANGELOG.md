@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+
+- The blood donor site (blood.exsabujian.org) now has its place on the main site: "Blood donors" in the Community menu, a link in the footer, and a band on the home page to ask for blood, join as a donor or find donors.
+
 ## [1.17.8] - 2026-12-14
 
 ### Security

@@ -144,6 +144,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <a href={schoolInfo.bloodSite} className="text-red-300 hover:text-red-200 font-semibold transition-colors">
+                  Blood Donors (রক্তদান)
+                </a>
+              </li>
+              <li>
                 <Link prefetch={false} href="/register" className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors">
                   Verification &amp; Registration
                 </Link>

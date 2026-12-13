@@ -244,6 +244,8 @@ export const schoolInfo = {
   facebookGroup: "https://www.facebook.com/groups/sshsalumniassociation",
   /** The alumni association's YouTube channel (the jubilee promo and the registration guide). */
   youtubeChannel: "https://www.youtube.com/@PraktanSabujianParishad",
+  /** The association's blood donor site (separate Laravel app, sites/blood-app). */
+  bloodSite: "https://blood.exsabujian.org",
   tagline: "Connecting Generations, Preserving Heritage, Shaping the Future",
   motto: "Knowledge, Character, and National Dedication",
 };

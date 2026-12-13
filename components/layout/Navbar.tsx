@@ -5,7 +5,8 @@ import Link from "next/link";
 import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
-import { Search, Menu, X, ChevronDown, Users, Building2, Award, Image as ImageIcon, BookOpen, PhoneCall, LayoutDashboard, ShieldCheck, LogIn, LogOut, HeartHandshake, Heart, Sparkles, Briefcase, GraduationCap, ScrollText, History, Medal, CalendarDays, Megaphone, Layers, UserPlus, UserRound, BookOpenText } from "lucide-react";
+import { Search, Menu, X, ChevronDown, Users, Building2, Award, Image as ImageIcon, BookOpen, PhoneCall, LayoutDashboard, ShieldCheck, LogIn, LogOut, HeartHandshake, Heart, Sparkles, Briefcase, GraduationCap, ScrollText, History, Medal, CalendarDays, Megaphone, Layers, UserPlus, UserRound, BookOpenText, Droplet } from "lucide-react";
+import { schoolInfo } from "@/lib/data";
 import dynamic from "next/dynamic";
 
 // Loaded only when someone opens search: it is not needed to show the page.
@@ -54,6 +55,7 @@ const NAV_ITEMS: NavItem[] = [
     name: "Community",
     links: [
       { name: "Giving back", href: "/donate", icon: Heart, desc: "Donate to the school and scholarships" },
+      { name: "Blood donors", href: schoolInfo.bloodSite, icon: Droplet, desc: "রক্তদান: find blood or become a donor" },
       { name: "Batches", href: "/batches", icon: Layers, desc: "Find your SSC batch" },
       { name: "Career hub", href: "/careers", icon: Briefcase, desc: "Jobs shared by alumni" },
       { name: "Mentorship", href: "/mentorship", icon: GraduationCap, desc: "Guidance from senior alumni" },

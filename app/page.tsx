@@ -28,7 +28,7 @@ import { formatDate } from "@/lib/utils";
 import { eventDateShort } from "@/lib/events/date-label";
 import prisma from "@/lib/prisma";
 import { schoolInfo, type AlumniMember } from "@/lib/data";
-import { ArrowRight, Briefcase, CalendarDays, GraduationCap, Heart, MapPin, Megaphone, Newspaper, Quote, Sparkles, Target, Users } from "lucide-react";
+import { ArrowRight, Briefcase, CalendarDays, Droplet, GraduationCap, Heart, MapPin, Megaphone, Newspaper, Quote, Sparkles, Target, Users } from "lucide-react";
 import { eventJsonLd, pageMetadata, schoolJsonLd, shareCard } from "@/lib/seo";
 import JsonLd from "@/components/shared/JsonLd";
 import { avatarAt } from "@/lib/avatar";
@@ -631,6 +631,35 @@ export default async function HomePage() {
             </div>
           </section>
         )}
+
+        {/* 8a. BLOOD DONORS: the association's blood site (blood.exsabujian.org, sites/blood-app) */}
+        <section className="py-12 bg-red-50 border-y border-red-100">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-start gap-4 max-w-2xl">
+              <span className="w-12 h-12 rounded-2xl bg-red-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+                <Droplet className="w-6 h-6" />
+              </span>
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">রক্ত লাগলে সবুজিয়ানরা পাশে আছে</h2>
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  Our blood donor site lists alumni donors by blood group and area. Ask for blood in an emergency, or join as a
+                  donor and get a text when someone near you needs your group.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <a href={`${schoolInfo.bloodSite}/requests/new`} className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">
+                রক্তের অনুরোধ <ArrowRight className="w-4 h-4" />
+              </a>
+              <a href={`${schoolInfo.bloodSite}/join`} className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white border border-red-200 hover:border-red-400 text-red-700 font-bold text-sm">
+                রক্তদাতা হোন
+              </a>
+              <a href={`${schoolInfo.bloodSite}/donors`} className="inline-flex items-center justify-center px-2 py-3 text-sm font-semibold text-red-700 underline-offset-4 hover:underline">
+                Find donors
+              </a>
+            </div>
+          </div>
+        </section>
 
         {/* 9. STORIES */}
         {stories.length > 0 && (
