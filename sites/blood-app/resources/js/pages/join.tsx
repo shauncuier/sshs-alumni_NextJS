@@ -1,6 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import { Bi } from '@/components/bi';
 import { DistrictSelect, GroupChips } from '@/components/blood';
+import { EmailLink } from '@/components/email-link';
 import { CheckIcon, ShieldIcon } from '@/components/icons';
 import { PhoneVerify } from '@/components/phone-verify';
 import { Alert, Button, Card, Field, Input, PageHeader } from '@/components/ui';
@@ -9,6 +11,7 @@ import type { DivisionOption } from '@/types';
 
 type Props = {
     verifiedPhone: string | null;
+    verifiedEmail: string | null;
     codeSentTo: string | null;
     member: { name: string; batch: number | null } | null;
     districts: DivisionOption[];
@@ -16,6 +19,7 @@ type Props = {
 };
 
 export default function Join(props: Props) {
+    const verified = props.verifiedPhone ?? props.verifiedEmail;
     return (
         <div className="mx-auto max-w-xl px-4 py-6 md:py-10">
             <Head title="রক্তদাতা হোন" />
@@ -25,11 +29,10 @@ export default function Join(props: Props) {
                 en="Become a donor — takes a minute"
             />
             <ol className="mb-5 flex gap-2 text-sm">
-                {['নম্বর যাচাই', 'আপনার তথ্য'].map((s, i) => {
-                    const done = i === 0 && !!props.verifiedPhone;
+                {['যাচাই', 'আপনার তথ্য'].map((s, i) => {
+                    const done = i === 0 && !!verified;
                     const current =
-                        (i === 0 && !props.verifiedPhone) ||
-                        (i === 1 && !!props.verifiedPhone);
+                        (i === 0 && !verified) || (i === 1 && !!verified);
                     return (
                         <li
                             key={s}
@@ -51,18 +54,60 @@ export default function Join(props: Props) {
                     );
                 })}
             </ol>
-            {props.verifiedPhone ? (
-                <DonorForm {...props} phone={props.verifiedPhone} />
+            {verified ? (
+                <DonorForm {...props} verified={verified} />
             ) : (
-                <Card className="p-5 md:p-6">
+                <Verify {...props} />
+            )}
+        </div>
+    );
+}
+
+/** Email link first (free); an SMS code only if they ask for it. */
+function Verify({ codeSentTo }: Props) {
+    const [byPhone, setByPhone] = useState(!!codeSentTo);
+    return (
+        <Card className="p-5 md:p-6">
+            {byPhone ? (
+                <>
                     <p className="mb-4 text-sm text-muted">
                         আপনার মোবাইলে একটি কোড পাঠানো হবে। এই নম্বরেই রক্তের অনুরোধ যাবে
                         — কখনো প্রকাশ করা হয় না।
                     </p>
-                    <PhoneVerify codeSentTo={props.codeSentTo} />
-                </Card>
+                    <PhoneVerify codeSentTo={codeSentTo} />
+                    <button
+                        type="button"
+                        onClick={() => setByPhone(false)}
+                        className="mt-4 text-sm text-muted underline"
+                    >
+                        ইমেইল দিয়ে যাচাই করুন
+                    </button>
+                </>
+            ) : (
+                <>
+                    <p className="mb-4 text-sm text-muted">
+                        আপনার ইমেইলে একটি লিংক যাবে, সেটি খুললেই ফরম আসবে।
+                    </p>
+                    <EmailLink />
+                    <button
+                        type="button"
+                        onClick={() => setByPhone(true)}
+                        className="mt-4 text-sm text-muted underline"
+                    >
+                        ইমেইল নেই? ফোনে কোড নিন
+                    </button>
+                </>
             )}
-        </div>
+            <p className="mt-5 border-t border-line pt-4 text-sm text-muted">
+                প্রাক্তন সবুজিয়ান?{' '}
+                <Link
+                    href="/login"
+                    className="font-semibold text-blood-600 hover:underline"
+                >
+                    exsabujian.org-এর পাসওয়ার্ড দিয়ে সাইন ইন করুন
+                </Link>
+            </p>
+        </Card>
     );
 }
 
@@ -70,9 +115,11 @@ function DonorForm({
     member,
     districts,
     defaultDistrict,
-    phone,
-}: Props & { phone: string }) {
+    verifiedPhone,
+    verified,
+}: Props & { verified: string }) {
     const form = useForm({
+        phone: '',
         name: '',
         batch: '' as string | number,
         email: '',
@@ -93,10 +140,33 @@ function DonorForm({
         >
             <Alert tone="success" className="flex items-center gap-2">
                 <CheckIcon className="size-5" />{' '}
-                <span className="tabular-nums">{phone}</span> যাচাই হয়েছে ·
+                <span className="tabular-nums">{verified}</span> যাচাই হয়েছে ·
                 verified
             </Alert>
             <Card className="flex flex-col gap-5 p-5">
+                {!verifiedPhone && (
+                    <Field
+                        label="মোবাইল নম্বর"
+                        en="Mobile number"
+                        htmlFor="phone"
+                        error={e.phone}
+                        hint="এই নম্বরেই রক্তের অনুরোধ যাবে; অ্যাডমিন যাচাই করে তালিকায় দেখাবেন"
+                    >
+                        <Input
+                            id="phone"
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            placeholder="01XXXXXXXXX"
+                            value={form.data.phone}
+                            onChange={(ev) =>
+                                form.setData('phone', ev.target.value)
+                            }
+                            maxLength={16}
+                            required
+                        />
+                    </Field>
+                )}
                 {member ? (
                     <p className="text-sm">
                         সদস্য হিসেবে আপনার নাম: <b>{member.name}</b>
@@ -205,23 +275,25 @@ function DonorForm({
                             }
                         />
                     </Field>
-                    <Field
-                        label="ইমেইল"
-                        en="Email (optional)"
-                        htmlFor="email"
-                        error={e.email}
-                        hint="ফ্রি নোটিফিকেশন ও সাইন-ইন লিংকের জন্য"
-                    >
-                        <Input
-                            id="email"
-                            type="email"
-                            autoComplete="email"
-                            value={form.data.email}
-                            onChange={(ev) =>
-                                form.setData('email', ev.target.value)
-                            }
-                        />
-                    </Field>
+                    {verifiedPhone && (
+                        <Field
+                            label="ইমেইল"
+                            en="Email (optional)"
+                            htmlFor="email"
+                            error={e.email}
+                            hint="ফ্রি নোটিফিকেশন ও সাইন-ইন লিংকের জন্য"
+                        >
+                            <Input
+                                id="email"
+                                type="email"
+                                autoComplete="email"
+                                value={form.data.email}
+                                onChange={(ev) =>
+                                    form.setData('email', ev.target.value)
+                                }
+                            />
+                        </Field>
+                    )}
                 </div>
             </Card>
             <p className="flex gap-2 text-xs text-muted">

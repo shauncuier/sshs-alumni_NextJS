@@ -1,15 +1,24 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Bi } from '@/components/bi';
-import { MailIcon, PhoneIcon } from '@/components/icons';
+import { EmailLink } from '@/components/email-link';
+import { MailIcon, PhoneIcon, UserIcon } from '@/components/icons';
 import { PhoneVerify } from '@/components/phone-verify';
-import { Alert, Button, Card, Field, Input } from '@/components/ui';
+import { Button, Card, Field, Input } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
-type Props = { codeSentTo: string | null; mode: 'phone' | 'email' };
+type Mode = 'member' | 'email' | 'phone';
+type Props = { codeSentTo: string | null; mode: Mode };
+
+// Cheapest first: a password and an email link cost nothing; an SMS code costs money.
+const TABS = [
+    ['member', 'সবুজিয়ান', 'Ex-Sabujian', UserIcon],
+    ['email', 'ইমেইল লিংক', 'Email link', MailIcon],
+    ['phone', 'ফোন কোড', 'SMS code', PhoneIcon],
+] as const;
 
 export default function Login({ codeSentTo, mode }: Props) {
-    const [tab, setTab] = useState(mode);
+    const [tab, setTab] = useState<Mode>(codeSentTo ? 'phone' : mode);
 
     return (
         <div className="mx-auto max-w-md px-4 py-8 md:py-14">
@@ -17,20 +26,15 @@ export default function Login({ codeSentTo, mode }: Props) {
             <div className="mb-6 text-center">
                 <h1 className="text-2xl font-bold text-forest-900">সাইন ইন</h1>
                 <p lang="en" className="text-sm text-muted">
-                    Sign in — no password needed
+                    Sign in
                 </p>
             </div>
             <Card className="p-5 md:p-6">
                 <div
                     role="tablist"
-                    className="mb-5 grid grid-cols-2 gap-1 rounded-control bg-paper p-1"
+                    className="mb-5 grid grid-cols-3 gap-1 rounded-control bg-paper p-1"
                 >
-                    {(
-                        [
-                            ['phone', 'ফোন কোড', 'SMS code', PhoneIcon],
-                            ['email', 'ইমেইল লিংক', 'Email link', MailIcon],
-                        ] as const
-                    ).map(([key, bn, en, Icon]) => (
+                    {TABS.map(([key, bn, en, Icon]) => (
                         <button
                             key={key}
                             role="tab"
@@ -38,22 +42,31 @@ export default function Login({ codeSentTo, mode }: Props) {
                             aria-selected={tab === key}
                             onClick={() => setTab(key)}
                             className={cn(
-                                'flex h-11 items-center justify-center gap-2 rounded-control text-sm font-semibold transition',
+                                'flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1.5 text-xs font-semibold transition sm:text-sm',
                                 tab === key
                                     ? 'bg-white text-forest-900 shadow-sm'
                                     : 'text-muted',
                             )}
                         >
                             <Icon className="size-4" />
-                            <Bi bn={bn} en={en} />
+                            <span>{bn}</span>
+                            <span lang="en" className="sr-only">
+                                {en}
+                            </span>
                         </button>
                     ))}
                 </div>
-                {tab === 'phone' ? (
-                    <PhoneVerify codeSentTo={codeSentTo} />
-                ) : (
-                    <EmailLink />
+                {tab === 'member' && <MemberLogin />}
+                {tab === 'email' && (
+                    <>
+                        <p className="mb-4 text-sm text-muted">
+                            ইমেইলে একটি লিংক যাবে। তালিকায় না থাকলে সেই লিংক থেকেই
+                            যোগ দিতে পারবেন।
+                        </p>
+                        <EmailLink autoFocus />
+                    </>
                 )}
+                {tab === 'phone' && <PhoneVerify codeSentTo={codeSentTo} />}
             </Card>
             <p className="mt-6 text-center text-sm text-muted">
                 নতুন?{' '}
@@ -63,78 +76,76 @@ export default function Login({ codeSentTo, mode }: Props) {
                 >
                     রক্তদাতা হিসেবে যোগ দিন
                 </Link>
-                <br />
-                <span lang="en">
-                    Alumni members: sign in with the phone number on your
-                    main-site profile.
-                </span>
             </p>
         </div>
     );
 }
 
-function EmailLink() {
-    const form = useForm({ email: '' });
-    const [sent, setSent] = useState(false);
-    if (sent) {
-        return (
-            <Alert tone="success">
-                ইমেইল ঠিক থাকলে একটি সাইন-ইন লিংক পাঠানো হয়েছে। ১৫ মিনিটের মধ্যে খুলুন।
-                স্প্যাম ফোল্ডারও দেখুন।
-                <small lang="en" className="mt-1 block">
-                    If the address is on file, a sign-in link is on its way.
-                    Check spam too.
-                </small>
-                <button
-                    type="button"
-                    className="mt-2 font-semibold underline"
-                    onClick={() => setSent(false)}
-                >
-                    আবার পাঠান
-                </button>
-            </Alert>
-        );
-    }
+function MemberLogin() {
+    const form = useForm({ email: '', password: '' });
     return (
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.post('/login/email', {
+                form.post('/login/password', {
                     preserveScroll: true,
-                    onSuccess: () => setSent(true),
+                    onFinish: () => form.reset('password'),
                 });
             }}
             className="flex flex-col gap-4"
         >
+            <p className="text-sm text-muted">
+                প্রধান সাইট{' '}
+                <span lang="en" className="font-semibold text-ink">
+                    exsabujian.org
+                </span>
+                -এর ইমেইল ও পাসওয়ার্ড দিন।
+            </p>
             <Field
                 label="ইমেইল"
                 en="Email"
-                htmlFor="email"
+                htmlFor="m-email"
                 error={form.errors.email}
             >
                 <Input
-                    id="email"
+                    id="m-email"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="username"
+                    spellCheck={false}
                     value={form.data.email}
                     onChange={(e) => form.setData('email', e.target.value)}
                     required
                     autoFocus
                 />
             </Field>
+            <Field
+                label="পাসওয়ার্ড"
+                en="Password"
+                htmlFor="m-password"
+                error={form.errors.password}
+            >
+                <Input
+                    id="m-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={form.data.password}
+                    onChange={(e) => form.setData('password', e.target.value)}
+                    required
+                />
+            </Field>
             <Button type="submit" size="lg" disabled={form.processing}>
-                <Bi bn="লিংক পাঠান" en="Send link" enClassName="text-white/80" />
+                <Bi
+                    bn={form.processing ? 'যাচাই হচ্ছে…' : 'সাইন ইন'}
+                    en="Sign in"
+                    enClassName="text-white/80"
+                />
             </Button>
-            <p className="text-xs text-muted">
-                ইমেইল নেই?{' '}
-                <button
-                    type="button"
-                    onClick={() => router.visit('/login')}
-                    className="font-semibold underline"
-                >
-                    ফোন দিয়ে সাইন ইন
-                </button>
-            </p>
+            <a
+                href="https://www.exsabujian.org/forgot-password"
+                className="text-center text-sm text-muted underline"
+            >
+                পাসওয়ার্ড ভুলে গেছেন?
+            </a>
         </form>
     );
 }

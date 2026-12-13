@@ -1,7 +1,9 @@
 <?php
 
+use App\Mail\JoinLinkMail;
 use App\Mail\LoginLinkMail;
 use App\Models\User;
+use App\Services\MemberAuth;
 use Illuminate\Support\Facades\Mail;
 
 it('signs a known phone in with an SMS code', function () {
@@ -56,7 +58,8 @@ it('signs in with a one-time email link and says the same for unknown emails', f
 
         return true;
     });
-    Mail::assertSentCount(1);
+    Mail::assertSent(LoginLinkMail::class, 1);
+    Mail::assertSent(JoinLinkMail::class, 1); // the unknown address is invited to join instead
     $this->get($link)->assertRedirect(route('me'));
     $this->assertAuthenticatedAs($u);
 
@@ -67,4 +70,78 @@ it('signs in with a one-time email link and says the same for unknown emails', f
 
 it('keeps old manage links from failing loudly', function () {
     $this->get('/manage.php?t=d1.bad')->assertRedirect(route('login'));
+});
+
+function mainSiteAccount(bool $verified, ?string $phone = '01711000001'): object
+{
+    return (object) ['profile_id' => 'p-123', 'fullName' => 'Main Site Person', 'fullNameBn' => null, 'sscBatch' => 2009, 'phone' => $phone, 'verified' => $verified];
+}
+
+it('signs a verified alumnus in with the main-site password as a member', function () {
+    $this->mock(MemberAuth::class)->shouldReceive('attempt')->with('alum@example.test', 'secret')->andReturn(mainSiteAccount(true));
+
+    $this->post('/login/password', ['email' => 'Alum@Example.test', 'password' => 'secret'])->assertRedirect(route('me'));
+    $u = User::where('email', 'alum@example.test')->first();
+    expect($u->isMember())->toBeTrue()
+        ->and($u->member_id)->toBe('p-123')
+        ->and($u->phone)->toBe('01711000001')
+        ->and($u->phone_verified_at)->not->toBeNull();
+    $this->assertAuthenticatedAs($u);
+});
+
+it('signs a main-site account that is not a verified alumnus in as a guest', function () {
+    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(mainSiteAccount(false));
+
+    $this->post('/login/password', ['email' => 'other@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
+    $u = User::where('email', 'other@example.test')->first();
+    expect($u->isMember())->toBeFalse()->and($u->member_id)->toBeNull();
+});
+
+it('upgrades an existing guest to member and keeps their record', function () {
+    $u = donor(user: ['source' => 'signup', 'phone' => '01711000001']);
+    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(mainSiteAccount(true));
+
+    $this->post('/login/password', ['email' => 'alum@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
+    expect($u->fresh()->isMember())->toBeTrue()->and($u->fresh()->email)->toBe('alum@example.test');
+    $this->assertAuthenticatedAs($u);
+});
+
+it('rejects a wrong main-site password and limits tries', function () {
+    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(null);
+    foreach (range(1, 6) as $i) {
+        $this->post('/login/password', ['email' => 'alum@example.test', 'password' => 'nope'])->assertSessionHasErrors('email');
+    }
+    $this->post('/login/password', ['email' => 'alum@example.test', 'password' => 'nope'])
+        ->assertSessionHasErrors(['email' => 'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many tries. Wait 15 minutes or use an email link.']);
+    $this->assertGuest();
+});
+
+it('finds no main-site account for an unknown email', function () {
+    expect(app(MemberAuth::class)->attempt('nobody-'.uniqid().'@example.test', 'x'))->toBeNull();
+});
+
+it('lets a new person join by email link as a guest, listed once an admin checks the number', function () {
+    $this->post('/login/email', ['email' => 'new@example.test'])->assertSessionHasNoErrors();
+    $link = null;
+    Mail::assertSent(JoinLinkMail::class, function ($m) use (&$link) {
+        $link = $m->url;
+
+        return true;
+    });
+    $this->get($link)->assertRedirect(route('join'));
+    $this->get('/join')->assertInertia(fn ($p) => $p->where('verifiedEmail', 'new@example.test')->where('verifiedPhone', null));
+
+    $this->post('/join', ['name' => 'New Guest', 'blood_group' => 'B+', 'district' => 'feni'])->assertSessionHasErrors('phone');
+    $this->post('/join', ['phone' => '01912000111', 'name' => 'New Guest', 'blood_group' => 'B+', 'district' => 'feni'])->assertRedirect(route('me'));
+    $u = User::where('email', 'new@example.test')->first();
+    expect($u->phone)->toBe('01912000111')
+        ->and($u->isMember())->toBeFalse()
+        ->and($u->phone_verified_at)->toBeNull()
+        ->and($u->email_verified_at)->not->toBeNull()
+        ->and($u->donorProfile->isListed())->toBeFalse();
+    $this->assertAuthenticatedAs($u);
+});
+
+it('refuses a tampered join link', function () {
+    $this->get('/join/email?e=abc')->assertForbidden();
 });

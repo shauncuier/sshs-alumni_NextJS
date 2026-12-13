@@ -55,7 +55,7 @@ export default function AdminDonors({ filters, donors, counts }: Props) {
                         ['all', 'সব'],
                         ['pending', `যাচাই বাকি (${counts.pending})`],
                         ['members', 'সদস্য'],
-                        ['signups', 'নতুন'],
+                        ['signups', 'অতিথি'],
                         ['paused', 'বিরতি'],
                         ['out', 'বাদ'],
                         ...(me.role === 'admin'
@@ -109,7 +109,9 @@ export default function AdminDonors({ filters, donors, counts }: Props) {
                             <div className="font-semibold">{d.name}</div>
                             <div className="text-xs text-muted">
                                 {d.batch && <>SSC {d.batch} · </>}
-                                {d.source === 'member' ? 'সদস্য' : 'নতুন'} ·{' '}
+                                {d.source === 'member'
+                                    ? 'সদস্য'
+                                    : 'অতিথি'} ·{' '}
                                 {d.joined}
                                 {d.role !== 'user' && (
                                     <Pill className="ml-1 bg-amber-soft">

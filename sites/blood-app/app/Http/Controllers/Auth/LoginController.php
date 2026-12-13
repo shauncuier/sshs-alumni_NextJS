@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\JoinLinkMail;
 use App\Models\User;
 use App\Services\LoginLinks;
+use App\Services\MemberAuth;
 use App\Services\Otp;
 use App\Support\Blood;
 use App\Support\Client;
@@ -12,12 +14,19 @@ use App\Support\LegacyLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
-/** Sign in with a code by SMS, or a one-time link by email. No passwords. */
+/**
+ * Sign in three ways, cheapest first: an Ex-Sabujian's main-site email and password
+ * (checked read-only on the member database), a one-time email link, or an SMS code.
+ */
 class LoginController extends Controller
 {
     public function show(Request $request): Response|RedirectResponse
@@ -28,8 +37,71 @@ class LoginController extends Controller
 
         return Inertia::render('auth/login', [
             'codeSentTo' => $request->session()->get('otp_phone'),
-            'mode' => $request->query('mode') === 'email' ? 'email' : 'phone',
+            'mode' => in_array($request->query('mode'), ['email', 'phone'], true) ? $request->query('mode') : 'member',
         ]);
+    }
+
+    /** A main-site account: verified alumni sign in as members, anyone else as a guest. */
+    public function password(Request $request, MemberAuth $auth): RedirectResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:190'],
+            'password' => ['required', 'string', 'max:200'],
+        ]);
+        $email = strtolower(trim($data['email']));
+        $keys = ['pw-ip:'.Client::ipHash($request) => 20, 'pw-email:'.hash('sha256', $email) => 6];
+        foreach ($keys as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                throw ValidationException::withMessages(['email' => 'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many tries. Wait 15 minutes or use an email link.']);
+            }
+        }
+
+        try {
+            $member = $auth->attempt($email, $data['password']);
+        } catch (Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['email' => 'সদস্য তথ্য এখন পাওয়া যাচ্ছে না। ইমেইল লিংক দিয়ে সাইন ইন করুন। / Member sign-in is unavailable right now. Use an email link.']);
+        }
+        if (! $member) {
+            foreach (array_keys($keys) as $key) {
+                RateLimiter::hit($key, 900);
+            }
+            throw ValidationException::withMessages(['email' => 'ইমেইল বা পাসওয়ার্ড মেলেনি। / Wrong email or password.']);
+        }
+        RateLimiter::clear('pw-email:'.hash('sha256', $email));
+
+        $phone = Blood::normalizePhone((string) $member->phone);
+        $user = ($member->verified ? User::where('member_id', $member->profile_id)->first() : null)
+            ?? User::where('email', $email)->first()
+            ?? ($phone ? User::where('phone', $phone)->first() : null);
+        if (! $user) {
+            if (! $phone) {
+                throw ValidationException::withMessages(['email' => 'মূল সাইটের প্রোফাইলে মোবাইল নম্বর নেই। সেখানে নম্বর যোগ করুন বা ইমেইল লিংক দিয়ে যোগ দিন। / Your main-site profile has no phone number. Add one there, or join with an email link.']);
+            }
+            $user = new User(['phone' => $phone, 'source' => 'signup']);
+        }
+        if (! $user->name || ! $user->exists) {
+            $user->name = trim((string) $member->fullName) ?: 'Member';
+            $user->name_bn = trim((string) $member->fullNameBn) ?: null;
+            $user->batch = (int) $member->sscBatch ?: null;
+        }
+        if ($member->verified) {
+            $user->source = 'member';
+            $user->member_id = $member->profile_id;
+            $user->phone_verified_at ??= $user->phone === $phone ? now() : null;
+        }
+        if (! $user->email && ! User::where('email', $email)->whereKeyNot($user->id ?? 0)->exists()) {
+            $user->email = $email;
+        }
+        if ($user->email === $email) {
+            $user->email_verified_at ??= now();
+        }
+        $user->save();
+
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('me'));
     }
 
     public function sendCode(Request $request, Otp $otp): RedirectResponse
@@ -85,10 +157,14 @@ class LoginController extends Controller
         $user = User::where('email', $email)->first();
         if ($user) {
             $links->send($user, $request->session()->get('url.intended'));
+        } else {
+            // Not on the list yet: a link that confirms the address and opens the donor form.
+            $url = URL::temporarySignedRoute('join.email', now()->addMinutes(30), ['e' => Crypt::encryptString($email)]);
+            Mail::to($email)->send(new JoinLinkMail($url));
         }
 
         // Same answer either way, so the form does not reveal who is listed.
-        return back()->with('success', 'এই ইমেইল তালিকায় থাকলে লিংক পাঠানো হয়েছে। / If this email is on the list, a link is on its way.');
+        return back()->with('success', 'লিংক পাঠানো হয়েছে, ইমেইল দেখুন। / A link is on its way: check your email.');
     }
 
     public function consumeLink(Request $request, string $token, LoginLinks $links): RedirectResponse
@@ -110,7 +186,7 @@ class LoginController extends Controller
     {
         $user = LegacyLinks::userFor((string) $request->query('t'));
         if (! $user) {
-            return redirect()->route('login')->with('error', 'পুরনো লিংকটি আর কাজ করছে না। ফোন নম্বর দিয়ে সাইন ইন করুন। / This old link no longer works. Sign in with your phone.');
+            return redirect()->route('login')->with('error', 'পুরনো লিংকটি আর কাজ করছে না। আবার সাইন ইন করুন। / This old link no longer works. Sign in again.');
         }
         Auth::login($user, remember: true);
         $request->session()->regenerate();

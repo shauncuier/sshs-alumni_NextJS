@@ -10,12 +10,18 @@ use App\Support\Districts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
-/** Become a donor: confirm a phone number by code, then one short form. */
+/**
+ * Become a donor: confirm an email by link (free) or a phone by SMS code, then one short form.
+ * People who join here are guests; alumni members come from the main site.
+ */
 class JoinController extends Controller
 {
     public function show(Request $request): Response|RedirectResponse
@@ -27,6 +33,7 @@ class JoinController extends Controller
 
         return Inertia::render('join', [
             'verifiedPhone' => $user?->phone ?? $this->verifiedPhone($request),
+            'verifiedEmail' => $user ? null : $this->verifiedEmail($request),
             'codeSentTo' => $request->session()->get('otp_phone'),
             'member' => $user?->isMember() ? ['name' => $user->name, 'batch' => $user->batch] : null,
             'districts' => Districts::forSelect(),
@@ -38,9 +45,22 @@ class JoinController extends Controller
     {
         $user = $request->user();
         $phone = $user?->phone ?? $this->verifiedPhone($request);
-        abort_unless($phone, 403);
+        $email = $phone ? null : $this->verifiedEmail($request);
+        abort_unless($phone || $email, 403);
         if ($user?->donorProfile) {
             return redirect()->route('me');
+        }
+        $phoneChecked = (bool) $phone && (! $user || $user->phone_verified_at !== null || $user->isMember());
+        if (! $phone) {
+            // Joined by email: the number is typed, not checked, so an admin checks it before listing.
+            $phone = Blood::normalizePhone((string) $request->input('phone'));
+            $request->validate(['phone' => ['required']]);
+            if (! $phone) {
+                throw ValidationException::withMessages(['phone' => 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)। / Enter a Bangladesh mobile number.']);
+            }
+            if (User::where('phone', $phone)->exists()) {
+                throw ValidationException::withMessages(['phone' => 'এই নম্বর আগেই তালিকায় আছে। এই নম্বর দিয়ে সাইন ইন করুন। / This number is already listed: sign in with it.']);
+            }
         }
 
         $data = $request->validate([
@@ -53,14 +73,15 @@ class JoinController extends Controller
             'last_donated' => ['nullable', 'date', 'before_or_equal:today', 'after:2000-01-01'],
         ]);
 
-        DB::transaction(function () use (&$user, $phone, $data) {
+        DB::transaction(function () use (&$user, $phone, $email, $phoneChecked, $data) {
             if (! $user) {
                 $user = User::firstOrCreate(['phone' => $phone], [
                     'name' => $data['name'],
                     'batch' => $data['batch'] ?? null,
-                    'email' => isset($data['email']) ? strtolower($data['email']) : null,
+                    'email' => $email ?? (isset($data['email']) ? strtolower($data['email']) : null),
                     'source' => 'signup',
-                    'phone_verified_at' => now(),
+                    'phone_verified_at' => $phoneChecked ? now() : null,
+                    'email_verified_at' => $email ? now() : null,
                 ]);
             } elseif (! $user->isMember()) {
                 $user->update(array_filter(['name' => $data['name'] ?? null, 'batch' => $data['batch'] ?? null, 'email' => $data['email'] ?? null]));
@@ -71,20 +92,49 @@ class JoinController extends Controller
                 'district' => $data['district'],
                 'area' => $data['area'] ?? null,
                 'last_donated' => $data['last_donated'] ?? null,
-                'verified_at' => now(),
+                'verified_at' => $phoneChecked ? now() : null,
             ]);
             if (! empty($data['last_donated'])) {
                 Donation::create(['user_id' => $user->id, 'donated_on' => $data['last_donated'], 'source' => 'reported']);
             }
         });
 
-        $request->session()->forget('verified_phone');
+        $request->session()->forget(['verified_phone', 'verified_email']);
         if (! Auth::check()) {
             Auth::login($user, remember: true);
             $request->session()->regenerate();
         }
 
-        return redirect()->route('me')->with('success', 'স্বাগতম! আপনি এখন রক্তদাতা তালিকায়। / Welcome! You are on the donor list.');
+        return redirect()->route('me')->with('success', $phoneChecked
+            ? 'স্বাগতম! আপনি এখন রক্তদাতা তালিকায়। / Welcome! You are on the donor list.'
+            : 'স্বাগতম! অ্যাডমিন নম্বর যাচাই করলেই তালিকায় দেখাবে। / Welcome! You will be listed once an admin checks your number.');
+    }
+
+    /** Opened from the emailed join link: the address is confirmed for 30 minutes. */
+    public function fromEmail(Request $request): RedirectResponse
+    {
+        try {
+            $email = Crypt::decryptString((string) $request->query('e'));
+        } catch (Throwable) {
+            abort(403);
+        }
+        $user = User::where('email', $email)->first();
+        if ($user) {
+            Auth::login($user, remember: true);
+            $request->session()->regenerate();
+
+            return redirect()->route('me');
+        }
+        $request->session()->put('verified_email', ['email' => $email, 'at' => now()->timestamp]);
+
+        return redirect()->route('join');
+    }
+
+    private function verifiedEmail(Request $request): ?string
+    {
+        $v = $request->session()->get('verified_email');
+
+        return $v && now()->timestamp - $v['at'] < 1800 ? $v['email'] : null;
     }
 
     /** A phone confirmed by code in the last 30 minutes. */

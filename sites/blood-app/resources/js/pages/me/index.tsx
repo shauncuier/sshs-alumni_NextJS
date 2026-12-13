@@ -86,11 +86,9 @@ export default function Me(props: Props) {
                         {p
                             ? `${p.district_name}${p.area ? `, ${p.area}` : ''}`
                             : 'রক্তদাতা তালিকায় নেই'}
-                        {props.isMember && (
-                            <Pill className="ml-2 bg-white/15 text-white">
-                                সদস্য
-                            </Pill>
-                        )}
+                        <Pill className="ml-2 bg-white/15 text-white">
+                            {props.isMember ? 'সদস্য' : 'অতিথি'}
+                        </Pill>
                     </p>
                 </div>
             </HeroBand>
