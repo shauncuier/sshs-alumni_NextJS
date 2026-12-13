@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-14
+
 ### Added
 
 - The blood donor site (blood.exsabujian.org) now has its place on the main site: "Blood donors" in the Community menu, a link in the footer, and a band on the home page to ask for blood, join as a donor or find donors.
@@ -400,7 +402,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.8...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.18.0...HEAD
+[1.18.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.8...v1.18.0
 [1.17.8]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.7...v1.17.8
 [1.17.7]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.6...v1.17.7
 [1.17.6]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.5...v1.17.6
