@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Security
+
+- Dependency updates from Hostinger's security scan: mysql2 3.26.6, nodemailer 10.6.6, js-yaml 4.3.3 and vite 8.4.2 (test tool only). `npm audit` reports no known vulnerabilities.
+
 ## [1.17.7] - 2026-12-12
 
 ### Fixed
