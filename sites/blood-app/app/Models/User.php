@@ -38,6 +38,17 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * There is no password column (sign-in is by SMS code or email link). Laravel's
+     * remember-me cookie refuses any user whose password is not a string, which ended
+     * every sign-in when the 2-hour session did. An empty string keeps the cookie valid;
+     * signing out still kills it because logout replaces the remember token.
+     */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
+
     public function donorProfile(): HasOne
     {
         return $this->hasOne(DonorProfile::class);

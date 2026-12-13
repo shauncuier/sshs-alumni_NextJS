@@ -162,3 +162,29 @@ it('writes each sign-in step to the auth log, masked', function () {
 it('has no password sign-in: the main site\'s standby copy holds no passwords', function () {
     $this->post('/login/password', ['login' => 'a@example.test', 'password' => 'x'])->assertNotFound();
 });
+
+it('keeps people signed in after the session ends, with a long-lived remember cookie', function () {
+    $u = donor();
+    $this->post('/login/code', ['phone' => $u->phone]);
+    $res = $this->post('/login/verify', ['phone' => $u->phone, 'code' => sms()->lastCode($u->phone)]);
+
+    $remember = collect($res->headers->getCookies())->first(fn ($c) => str_starts_with($c->getName(), 'remember_web_'));
+    expect($remember)->not->toBeNull()
+        ->and($remember->getExpiresTime())->toBeGreaterThan(now()->addDays(300)->getTimestamp());
+
+    // Browser reopened later: the session is gone, only the remember cookie is left.
+    $this->flushSession();
+    app('auth')->forgetGuards();
+
+    $this->withUnencryptedCookie($remember->getName(), $remember->getValue())
+        ->get('/me')->assertOk();
+    $this->assertAuthenticatedAs($u);
+
+    // Signing out replaces the remember token, so the old cookie stops working.
+    $this->post('/logout');
+    $this->flushSession();
+    app('auth')->forgetGuards();
+    $this->withUnencryptedCookie($remember->getName(), $remember->getValue())
+        ->get('/me')->assertRedirect();
+    $this->assertGuest();
+});
