@@ -82,7 +82,7 @@ export default function Login({ codeSentTo, mode }: Props) {
 }
 
 function MemberLogin() {
-    const form = useForm({ email: '', password: '' });
+    const form = useForm({ login: '', password: '' });
     return (
         <form
             onSubmit={(e) => {
@@ -99,21 +99,23 @@ function MemberLogin() {
                 <span lang="en" className="font-semibold text-ink">
                     exsabujian.org
                 </span>
-                -এর ইমেইল ও পাসওয়ার্ড দিন।
+                -এর ইমেইল বা মোবাইল নম্বর ও পাসওয়ার্ড দিন।
             </p>
             <Field
-                label="ইমেইল"
-                en="Email"
-                htmlFor="m-email"
-                error={form.errors.email}
+                label="ইমেইল বা মোবাইল"
+                en="Email or mobile"
+                htmlFor="m-login"
+                error={form.errors.login}
             >
                 <Input
-                    id="m-email"
-                    type="email"
+                    id="m-login"
+                    type="text"
                     autoComplete="username"
+                    autoCapitalize="none"
                     spellCheck={false}
-                    value={form.data.email}
-                    onChange={(e) => form.setData('email', e.target.value)}
+                    placeholder="you@email.com / 01XXXXXXXXX"
+                    value={form.data.login}
+                    onChange={(e) => form.setData('login', e.target.value)}
                     required
                     autoFocus
                 />

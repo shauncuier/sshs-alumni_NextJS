@@ -41,34 +41,38 @@ class LoginController extends Controller
         ]);
     }
 
-    /** A main-site account: verified alumni sign in as members, anyone else as a guest. */
+    /** A main-site account by email or mobile: verified alumni sign in as members, anyone else as a guest. */
     public function password(Request $request, MemberAuth $auth): RedirectResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email', 'max:190'],
+            'login' => ['required', 'string', 'max:190'],
             'password' => ['required', 'string', 'max:200'],
         ]);
-        $email = strtolower(trim($data['email']));
-        $keys = ['pw-ip:'.Client::ipHash($request) => 20, 'pw-email:'.hash('sha256', $email) => 6];
+        $login = strtolower(trim($data['login']));
+        if (! str_contains($login, '@')) {
+            $login = Blood::normalizePhone($login) ?? throw ValidationException::withMessages(['login' => 'ইমেইল বা ০১ দিয়ে শুরু মোবাইল নম্বর দিন। / Enter your email or mobile number.']);
+        }
+        $keys = ['pw-ip:'.Client::ipHash($request) => 20, 'pw-login:'.hash('sha256', $login) => 6];
         foreach ($keys as $key => $max) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
-                throw ValidationException::withMessages(['email' => 'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many tries. Wait 15 minutes or use an email link.']);
+                throw ValidationException::withMessages(['login' => 'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many tries. Wait 15 minutes or use an email link.']);
             }
         }
 
         try {
-            $member = $auth->attempt($email, $data['password']);
+            $member = $auth->attempt($login, $data['password']);
         } catch (Throwable $e) {
             report($e);
-            throw ValidationException::withMessages(['email' => 'সদস্য তথ্য এখন পাওয়া যাচ্ছে না। ইমেইল লিংক দিয়ে সাইন ইন করুন। / Member sign-in is unavailable right now. Use an email link.']);
+            throw ValidationException::withMessages(['login' => 'সদস্য তথ্য এখন পাওয়া যাচ্ছে না। ইমেইল লিংক দিয়ে সাইন ইন করুন। / Member sign-in is unavailable right now. Use an email link.']);
         }
         if (! $member) {
             foreach (array_keys($keys) as $key) {
                 RateLimiter::hit($key, 900);
             }
-            throw ValidationException::withMessages(['email' => 'ইমেইল বা পাসওয়ার্ড মেলেনি। / Wrong email or password.']);
+            throw ValidationException::withMessages(['login' => 'ইমেইল/নম্বর বা পাসওয়ার্ড মেলেনি। / Wrong email, number or password.']);
         }
-        RateLimiter::clear('pw-email:'.hash('sha256', $email));
+        RateLimiter::clear('pw-login:'.hash('sha256', $login));
+        $email = $member->email;
 
         $phone = Blood::normalizePhone((string) $member->phone);
         $user = ($member->verified ? User::where('member_id', $member->profile_id)->first() : null)
@@ -76,7 +80,7 @@ class LoginController extends Controller
             ?? ($phone ? User::where('phone', $phone)->first() : null);
         if (! $user) {
             if (! $phone) {
-                throw ValidationException::withMessages(['email' => 'মূল সাইটের প্রোফাইলে মোবাইল নম্বর নেই। সেখানে নম্বর যোগ করুন বা ইমেইল লিংক দিয়ে যোগ দিন। / Your main-site profile has no phone number. Add one there, or join with an email link.']);
+                throw ValidationException::withMessages(['login' => 'মূল সাইটের প্রোফাইলে মোবাইল নম্বর নেই। সেখানে নম্বর যোগ করুন বা ইমেইল লিংক দিয়ে যোগ দিন। / Your main-site profile has no phone number. Add one there, or join with an email link.']);
             }
             $user = new User(['phone' => $phone, 'source' => 'signup']);
         }

@@ -74,13 +74,13 @@ it('keeps old manage links from failing loudly', function () {
 
 function mainSiteAccount(bool $verified, ?string $phone = '01711000001'): object
 {
-    return (object) ['profile_id' => 'p-123', 'fullName' => 'Main Site Person', 'fullNameBn' => null, 'sscBatch' => 2009, 'phone' => $phone, 'verified' => $verified];
+    return (object) ['email' => 'alum@example.test', 'profile_id' => 'p-123', 'fullName' => 'Main Site Person', 'fullNameBn' => null, 'sscBatch' => 2009, 'phone' => $phone, 'verified' => $verified];
 }
 
 it('signs a verified alumnus in with the main-site password as a member', function () {
     $this->mock(MemberAuth::class)->shouldReceive('attempt')->with('alum@example.test', 'secret')->andReturn(mainSiteAccount(true));
 
-    $this->post('/login/password', ['email' => 'Alum@Example.test', 'password' => 'secret'])->assertRedirect(route('me'));
+    $this->post('/login/password', ['login' => 'Alum@Example.test', 'password' => 'secret'])->assertRedirect(route('me'));
     $u = User::where('email', 'alum@example.test')->first();
     expect($u->isMember())->toBeTrue()
         ->and($u->member_id)->toBe('p-123')
@@ -92,8 +92,8 @@ it('signs a verified alumnus in with the main-site password as a member', functi
 it('signs a main-site account that is not a verified alumnus in as a guest', function () {
     $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(mainSiteAccount(false));
 
-    $this->post('/login/password', ['email' => 'other@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
-    $u = User::where('email', 'other@example.test')->first();
+    $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
+    $u = User::where('email', 'alum@example.test')->first();
     expect($u->isMember())->toBeFalse()->and($u->member_id)->toBeNull();
 });
 
@@ -101,7 +101,7 @@ it('upgrades an existing guest to member and keeps their record', function () {
     $u = donor(user: ['source' => 'signup', 'phone' => '01711000001']);
     $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(mainSiteAccount(true));
 
-    $this->post('/login/password', ['email' => 'alum@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
+    $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
     expect($u->fresh()->isMember())->toBeTrue()->and($u->fresh()->email)->toBe('alum@example.test');
     $this->assertAuthenticatedAs($u);
 });
@@ -109,15 +109,27 @@ it('upgrades an existing guest to member and keeps their record', function () {
 it('rejects a wrong main-site password and limits tries', function () {
     $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(null);
     foreach (range(1, 6) as $i) {
-        $this->post('/login/password', ['email' => 'alum@example.test', 'password' => 'nope'])->assertSessionHasErrors('email');
+        $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'nope'])->assertSessionHasErrors('login');
     }
-    $this->post('/login/password', ['email' => 'alum@example.test', 'password' => 'nope'])
-        ->assertSessionHasErrors(['email' => 'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many tries. Wait 15 minutes or use an email link.']);
+    $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'nope'])
+        ->assertSessionHasErrors(['login' => 'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many tries. Wait 15 minutes or use an email link.']);
     $this->assertGuest();
 });
 
-it('finds no main-site account for an unknown email', function () {
-    expect(app(MemberAuth::class)->attempt('nobody-'.uniqid().'@example.test', 'x'))->toBeNull();
+it('signs in by mobile number, passing it on in 01 form', function () {
+    $this->mock(MemberAuth::class)->shouldReceive('attempt')->with('01711000001', 'secret')->andReturn(mainSiteAccount(true));
+
+    $this->post('/login/password', ['login' => '+880 1711-000001', 'password' => 'secret'])->assertRedirect(route('me'));
+    expect(User::where('phone', '01711000001')->first()->email)->toBe('alum@example.test');
+});
+
+it('rejects a login that is neither an email nor a mobile number', function () {
+    $this->post('/login/password', ['login' => 'hello', 'password' => 'x'])->assertSessionHasErrors('login');
+});
+
+it('finds no main-site account for an unknown email or number', function () {
+    expect(app(MemberAuth::class)->attempt('nobody-'.uniqid().'@example.test', 'x'))->toBeNull()
+        ->and(app(MemberAuth::class)->attempt('01300000009', 'x'))->toBeNull();
 });
 
 it('lets a new person join by email link as a guest, listed once an admin checks the number', function () {
