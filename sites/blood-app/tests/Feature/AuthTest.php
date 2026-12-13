@@ -3,7 +3,6 @@
 use App\Mail\JoinLinkMail;
 use App\Mail\LoginLinkMail;
 use App\Models\User;
-use App\Services\MemberAuth;
 use Illuminate\Support\Facades\Mail;
 
 it('signs a known phone in with an SMS code', function () {
@@ -72,64 +71,26 @@ it('keeps old manage links from failing loudly', function () {
     $this->get('/manage.php?t=d1.bad')->assertRedirect(route('login'));
 });
 
-function mainSiteAccount(bool $verified, ?string $phone = '01711000001'): object
-{
-    return (object) ['email' => 'alum@example.test', 'profile_id' => 'p-123', 'fullName' => 'Main Site Person', 'fullNameBn' => null, 'sscBatch' => 2009, 'phone' => $phone, 'verified' => $verified];
-}
+it('sends the link for a listed mobile number to that account\'s email', function () {
+    $u = donor(user: ['email' => 'member@example.test', 'source' => 'member']);
+    $this->post('/login/email', ['email' => '+880 '.substr($u->phone, 1)])->assertSessionHasNoErrors();
 
-it('signs a verified alumnus in with the main-site password as a member', function () {
-    $this->mock(MemberAuth::class)->shouldReceive('attempt')->with('alum@example.test', 'secret')->andReturn(mainSiteAccount(true));
+    $link = null;
+    Mail::assertSent(LoginLinkMail::class, function ($m) use (&$link) {
+        $link = $m->url;
 
-    $this->post('/login/password', ['login' => 'Alum@Example.test', 'password' => 'secret'])->assertRedirect(route('me'));
-    $u = User::where('email', 'alum@example.test')->first();
-    expect($u->isMember())->toBeTrue()
-        ->and($u->member_id)->toBe('p-123')
-        ->and($u->phone)->toBe('01711000001')
-        ->and($u->phone_verified_at)->not->toBeNull();
+        return $m->hasTo('member@example.test');
+    });
+    $this->get($link)->assertRedirect(route('me'));
     $this->assertAuthenticatedAs($u);
 });
 
-it('signs a main-site account that is not a verified alumnus in as a guest', function () {
-    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(mainSiteAccount(false));
-
-    $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
-    $u = User::where('email', 'alum@example.test')->first();
-    expect($u->isMember())->toBeFalse()->and($u->member_id)->toBeNull();
-});
-
-it('upgrades an existing guest to member and keeps their record', function () {
-    $u = donor(user: ['source' => 'signup', 'phone' => '01711000001']);
-    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(mainSiteAccount(true));
-
-    $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'secret'])->assertRedirect(route('me'));
-    expect($u->fresh()->isMember())->toBeTrue()->and($u->fresh()->email)->toBe('alum@example.test');
-    $this->assertAuthenticatedAs($u);
-});
-
-it('rejects a wrong main-site password and limits tries', function () {
-    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(null);
-    foreach (range(1, 6) as $i) {
-        $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'nope'])->assertSessionHasErrors('login');
-    }
-    $this->post('/login/password', ['login' => 'alum@example.test', 'password' => 'nope'])
-        ->assertSessionHasErrors(['login' => 'অনেকবার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many tries. Wait 15 minutes or use an email link.']);
-    $this->assertGuest();
-});
-
-it('signs in by mobile number, passing it on in 01 form', function () {
-    $this->mock(MemberAuth::class)->shouldReceive('attempt')->with('01711000001', 'secret')->andReturn(mainSiteAccount(true));
-
-    $this->post('/login/password', ['login' => '+880 1711-000001', 'password' => 'secret'])->assertRedirect(route('me'));
-    expect(User::where('phone', '01711000001')->first()->email)->toBe('alum@example.test');
-});
-
-it('rejects a login that is neither an email nor a mobile number', function () {
-    $this->post('/login/password', ['login' => 'hello', 'password' => 'x'])->assertSessionHasErrors('login');
-});
-
-it('finds no main-site account for an unknown email or number', function () {
-    expect(app(MemberAuth::class)->attempt('nobody-'.uniqid().'@example.test', 'x'))->toBeNull()
-        ->and(app(MemberAuth::class)->attempt('01300000009', 'x'))->toBeNull();
+it('asks for an email or an SMS code when the number has no email', function () {
+    $u = donor();
+    $this->post('/login/email', ['email' => $u->phone])->assertSessionHasErrors('email');
+    $this->post('/login/email', ['email' => '01300000009'])->assertSessionHasErrors('email');
+    $this->post('/login/email', ['email' => 'hello'])->assertSessionHasErrors('email');
+    Mail::assertNothingSent();
 });
 
 it('lets a new person join by email link as a guest, listed once an admin checks the number', function () {
@@ -140,6 +101,8 @@ it('lets a new person join by email link as a guest, listed once an admin checks
 
         return true;
     });
+    // A short token only: nothing in the URL a mail app could re-encode.
+    expect($link)->toMatch('#/join/email/[A-Za-z0-9]{48}$#');
     $this->get($link)->assertRedirect(route('join'));
     $this->get('/join')->assertInertia(fn ($p) => $p->where('verifiedEmail', 'new@example.test')->where('verifiedPhone', null));
 
@@ -152,20 +115,50 @@ it('lets a new person join by email link as a guest, listed once an admin checks
         ->and($u->email_verified_at)->not->toBeNull()
         ->and($u->donorProfile->isListed())->toBeFalse();
     $this->assertAuthenticatedAs($u);
+
+    // Used once: opening it again asks for a new link instead of an error page.
+    auth()->logout();
+    $this->get($link)->assertRedirect(route('login', ['mode' => 'email']));
 });
 
-it('refuses a tampered join link', function () {
-    $this->get('/join/email?e=abc')->assertForbidden();
+it('sends unknown, expired and old-style join links to the sign-in page, not an error', function () {
+    $this->get('/join/email/'.str_repeat('a', 48))->assertRedirect(route('login', ['mode' => 'email']));
+    $this->get('/join/email?e=abc&expires=1&signature=x')->assertRedirect(route('login', ['mode' => 'email']));
+
+    $this->post('/login/email', ['email' => 'late@example.test']);
+    $link = null;
+    Mail::assertSent(JoinLinkMail::class, function ($m) use (&$link) {
+        $link = $m->url;
+
+        return true;
+    });
+    $this->travel(31)->minutes();
+    $this->get($link)->assertRedirect(route('login', ['mode' => 'email']));
+    $this->assertGuest();
 });
 
-it('keeps the password tab open after a failed try, even with a code sent earlier', function () {
-    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(null);
+it('opens the email tab by default and the code tab only while a code is fresh', function () {
+    $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'email'));
     $this->post('/login/code', ['phone' => '01912345678']);
     $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'phone')->where('codeSentTo', '01912345678'));
 
-    $this->from('/login')->post('/login/password', ['login' => 'alum@example.test', 'password' => 'nope'])->assertRedirect('/login');
-    $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'member'));
-
     $this->travel(11)->minutes();
-    $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'member')->where('codeSentTo', null));
+    $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'email')->where('codeSentTo', null));
+});
+
+it('writes each sign-in step to the auth log, masked', function () {
+    $file = storage_path('logs/auth-test-'.uniqid().'.log');
+    config(['logging.channels.auth' => ['driver' => 'single', 'path' => $file, 'level' => 'info']]);
+    donor(user: ['email' => 'logged@example.test']);
+    $this->post('/login/email', ['email' => 'logged@example.test']);
+    $this->get('/join/email/'.str_repeat('b', 48));
+
+    $log = file_get_contents($file);
+    @unlink($file);
+    expect($log)->toContain('link.sent')->toContain('lo***@example.test')->toContain('join_link.expired')
+        ->not->toContain('logged@example.test');
+});
+
+it('has no password sign-in: the main site\'s standby copy holds no passwords', function () {
+    $this->post('/login/password', ['login' => 'a@example.test', 'password' => 'x'])->assertNotFound();
 });

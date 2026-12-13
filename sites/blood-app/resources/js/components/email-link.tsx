@@ -6,15 +6,28 @@ import { Alert, Button, Field, Input } from './ui';
 /**
  * Email, then a one-time link: free, unlike an SMS code. A known address gets a sign-in
  * link; a new one gets a link that opens the donor form. The answer is the same either way.
+ * With allowPhone, a listed mobile number works too: the link goes to that account's email.
  */
-export function EmailLink({ autoFocus = false }: { autoFocus?: boolean }) {
+export function EmailLink({
+    autoFocus = false,
+    allowPhone = false,
+}: {
+    autoFocus?: boolean;
+    allowPhone?: boolean;
+}) {
     const form = useForm({ email: '' });
     const [sent, setSent] = useState(false);
     if (sent) {
+        const isEmail = form.data.email.includes('@');
         return (
             <Alert tone="success">
-                <b className="tabular-nums">{form.data.email}</b> ঠিকানায় একটি
-                লিংক পাঠানো হয়েছে। ৩০ মিনিটের মধ্যে খুলুন, স্প্যাম ফোল্ডারও দেখুন।
+                {isEmail ? (
+                    <b className="tabular-nums">{form.data.email}</b>
+                ) : (
+                    'এই নম্বরের অ্যাকাউন্টের ইমেইল'
+                )}{' '}
+                ঠিকানায় একটি লিংক পাঠানো হয়েছে। ৩০ মিনিটের মধ্যে খুলুন, স্প্যাম ফোল্ডারও
+                দেখুন।
                 <small lang="en" className="mt-1 block">
                     A link is on its way. Open it within 30 minutes; check spam
                     too.
@@ -41,15 +54,20 @@ export function EmailLink({ autoFocus = false }: { autoFocus?: boolean }) {
             className="flex flex-col gap-4"
         >
             <Field
-                label="ইমেইল"
-                en="Email"
+                label={allowPhone ? 'ইমেইল বা মোবাইল' : 'ইমেইল'}
+                en={allowPhone ? 'Email or mobile' : 'Email'}
                 htmlFor="link-email"
                 error={form.errors.email}
             >
                 <Input
                     id="link-email"
-                    type="email"
-                    autoComplete="email"
+                    type={allowPhone ? 'text' : 'email'}
+                    inputMode={allowPhone ? 'email' : undefined}
+                    autoComplete={allowPhone ? 'username' : 'email'}
+                    autoCapitalize="none"
+                    placeholder={
+                        allowPhone ? 'you@email.com / 01XXXXXXXXX' : undefined
+                    }
                     spellCheck={false}
                     value={form.data.email}
                     onChange={(e) => form.setData('email', e.target.value)}

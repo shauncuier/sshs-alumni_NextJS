@@ -6,18 +6,18 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Models\Donation;
 use App\Models\DonorProfile;
 use App\Models\User;
+use App\Services\JoinLinks;
+use App\Support\AuthLog;
 use App\Support\Blood;
 use App\Support\Districts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
 /**
  * Become a donor: confirm an email by link (free) or a phone by SMS code, then one short form.
@@ -112,23 +112,34 @@ class JoinController extends Controller
     }
 
     /** Opened from the emailed join link: the address is confirmed for 30 minutes. */
-    public function fromEmail(Request $request): RedirectResponse
+    public function fromEmail(Request $request, string $token, JoinLinks $links): RedirectResponse
     {
-        try {
-            $email = Crypt::decryptString((string) $request->query('e'));
-        } catch (Throwable) {
-            abort(403);
+        $email = $links->consume($token);
+        if (! $email) {
+            AuthLog::event('join_link.expired');
+
+            return redirect()->route('login', ['mode' => 'email'])->with('error', 'লিংকটি পুরনো বা ব্যবহার হয়ে গেছে। ইমেইল দিয়ে নতুন লিংক নিন। / This link is used or expired: ask for a new one.');
         }
         $user = User::where('email', $email)->first();
         if ($user) {
             Auth::login($user, remember: true);
             $request->session()->regenerate();
+            AuthLog::event('join_link.ok', ['email' => $email, 'result' => 'already listed, signed in', 'as' => $user->source]);
 
             return redirect()->route('me');
         }
         $request->session()->put('verified_email', ['email' => $email, 'at' => now()->timestamp]);
+        AuthLog::event('join_link.ok', ['email' => $email, 'result' => 'to join form']);
 
         return redirect()->route('join');
+    }
+
+    /** Join links from before 13 Dec 2026 (signed URLs): send the person for a new one. */
+    public function oldEmailLink(): RedirectResponse
+    {
+        AuthLog::event('join_link.old_format');
+
+        return redirect()->route('login', ['mode' => 'email'])->with('error', 'এই লিংকটি আর কাজ করে না। ইমেইল দিয়ে নতুন লিংক নিন। / This link no longer works: ask for a new one.');
     }
 
     private function verifiedEmail(Request $request): ?string

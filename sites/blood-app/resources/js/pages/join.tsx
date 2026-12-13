@@ -99,12 +99,12 @@ function Verify({ codeSentTo }: Props) {
                 </>
             )}
             <p className="mt-5 border-t border-line pt-4 text-sm text-muted">
-                প্রাক্তন সবুজিয়ান?{' '}
+                প্রাক্তন সবুজিয়ান? আপনি আগেই তালিকায় আছেন।{' '}
                 <Link
                     href="/login"
                     className="font-semibold text-blood-600 hover:underline"
                 >
-                    exsabujian.org-এর পাসওয়ার্ড দিয়ে সাইন ইন করুন
+                    exsabujian.org-এর ইমেইল বা মোবাইল দিয়ে সাইন ইন করুন
                 </Link>
             </p>
         </Card>

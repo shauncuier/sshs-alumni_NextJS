@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Sign-in steps (App\Support\AuthLog): always on, whatever LOG_LEVEL says.
+        'auth' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/auth.log'),
+            'level' => 'info',
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),

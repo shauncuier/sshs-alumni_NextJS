@@ -34,7 +34,6 @@ Route::post('/r/{bloodRequest}/respond', [RequestController::class, 'respond'])-
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
 });
-Route::post('/login/password', [LoginController::class, 'password'])->middleware('throttle:10,1')->name('login.password');
 Route::post('/login/code', [LoginController::class, 'sendCode'])->middleware('throttle:10,1')->name('login.code');
 Route::post('/login/verify', [LoginController::class, 'verifyCode'])->middleware('throttle:15,1')->name('login.verify');
 Route::post('/login/email', [LoginController::class, 'sendLink'])->middleware('throttle:10,1')->name('login.email');
@@ -44,7 +43,8 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::get('/join', [JoinController::class, 'show'])->name('join');
 Route::post('/join', [JoinController::class, 'store'])->name('join.store');
-Route::get('/join/email', [JoinController::class, 'fromEmail'])->middleware('signed')->name('join.email');
+Route::get('/join/email/{token}', [JoinController::class, 'fromEmail'])->name('join.email');
+Route::get('/join/email', [JoinController::class, 'oldEmailLink']);
 
 Route::middleware('auth')->group(function () {
     Route::get('/me', [MeController::class, 'show'])->name('me');

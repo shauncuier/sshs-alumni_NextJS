@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 class LogActivity
 {
     /** GET routes that are actions, not page views. */
-    private const GET_ACTIONS = ['login.link', 'legacy.manage', 'requests.show', 'admin.camps.export'];
+    private const GET_ACTIONS = ['login.link', 'join.email', 'legacy.manage', 'requests.show', 'admin.camps.export'];
 
     private const SECRET = ['_token', '_method', 'code', 'token', 'password', 'password_confirmation', 'otp', 'cf-turnstile-response'];
 
