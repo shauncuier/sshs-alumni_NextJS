@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.17.8] - 2026-12-14
+
 ### Security
 
 - Dependency updates from Hostinger's security scan: mysql2 3.26.6, nodemailer 10.6.7, js-yaml 4.3.3 and vite 8.4.2 (test tool only). `npm audit` reports no known vulnerabilities.
@@ -394,7 +396,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.7...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.8...HEAD
+[1.17.8]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.7...v1.17.8
 [1.17.7]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.6...v1.17.7
 [1.17.6]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.5...v1.17.6
 [1.17.5]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.4...v1.17.5
