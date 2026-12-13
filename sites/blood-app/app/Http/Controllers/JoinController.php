@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\LoginController;
 use App\Models\Donation;
 use App\Models\DonorProfile;
 use App\Models\User;
@@ -34,7 +35,7 @@ class JoinController extends Controller
         return Inertia::render('join', [
             'verifiedPhone' => $user?->phone ?? $this->verifiedPhone($request),
             'verifiedEmail' => $user ? null : $this->verifiedEmail($request),
-            'codeSentTo' => $request->session()->get('otp_phone'),
+            'codeSentTo' => LoginController::codeSentTo($request),
             'member' => $user?->isMember() ? ['name' => $user->name, 'batch' => $user->batch] : null,
             'districts' => Districts::forSelect(),
             'defaultDistrict' => config('blood.default_district'),

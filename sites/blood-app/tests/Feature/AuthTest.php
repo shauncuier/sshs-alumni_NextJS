@@ -157,3 +157,15 @@ it('lets a new person join by email link as a guest, listed once an admin checks
 it('refuses a tampered join link', function () {
     $this->get('/join/email?e=abc')->assertForbidden();
 });
+
+it('keeps the password tab open after a failed try, even with a code sent earlier', function () {
+    $this->mock(MemberAuth::class)->shouldReceive('attempt')->andReturn(null);
+    $this->post('/login/code', ['phone' => '01912345678']);
+    $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'phone')->where('codeSentTo', '01912345678'));
+
+    $this->from('/login')->post('/login/password', ['login' => 'alum@example.test', 'password' => 'nope'])->assertRedirect('/login');
+    $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'member'));
+
+    $this->travel(11)->minutes();
+    $this->get('/login')->assertInertia(fn ($p) => $p->where('mode', 'member')->where('codeSentTo', null));
+});

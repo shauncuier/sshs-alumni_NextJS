@@ -18,7 +18,8 @@ const TABS = [
 ] as const;
 
 export default function Login({ codeSentTo, mode }: Props) {
-    const [tab, setTab] = useState<Mode>(codeSentTo ? 'phone' : mode);
+    // The server picks the tab (the form that failed, or a code just sent).
+    const [tab, setTab] = useState<Mode>(mode);
 
     return (
         <div className="mx-auto max-w-md px-4 py-8 md:py-14">
@@ -89,6 +90,7 @@ function MemberLogin() {
                 e.preventDefault();
                 form.post('/login/password', {
                     preserveScroll: true,
+                    preserveState: 'errors',
                     onFinish: () => form.reset('password'),
                 });
             }}

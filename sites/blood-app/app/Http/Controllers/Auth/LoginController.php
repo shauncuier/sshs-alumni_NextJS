@@ -35,10 +35,25 @@ class LoginController extends Controller
             return redirect()->intended(route('me'));
         }
 
-        return Inertia::render('auth/login', [
-            'codeSentTo' => $request->session()->get('otp_phone'),
-            'mode' => in_array($request->query('mode'), ['email', 'phone'], true) ? $request->query('mode') : 'member',
-        ]);
+        $codeSentTo = self::codeSentTo($request);
+        $errors = $request->session()->get('errors');
+        // Open the tab the person was using: a form that failed, a code just sent, or the asked mode.
+        $mode = match (true) {
+            (bool) $errors?->has('login') => 'member',
+            (bool) $errors?->has('email') => 'email',
+            (bool) $errors?->hasAny(['phone', 'code']), $codeSentTo !== null => 'phone',
+            default => in_array($request->query('mode'), ['email', 'phone'], true) ? $request->query('mode') : 'member',
+        };
+
+        return Inertia::render('auth/login', ['codeSentTo' => $codeSentTo, 'mode' => $mode]);
+    }
+
+    /** The number a code went to in the last 10 minutes, while that code can still be used. */
+    public static function codeSentTo(Request $request): ?string
+    {
+        $at = (int) $request->session()->get('otp_at', 0);
+
+        return $at > now()->subMinutes(10)->timestamp ? $request->session()->get('otp_phone') : null;
     }
 
     /** A main-site account by email or mobile: verified alumni sign in as members, anyone else as a guest. */
@@ -103,6 +118,7 @@ class LoginController extends Controller
         $user->save();
 
         Auth::login($user, remember: true);
+        $request->session()->forget(['otp_phone', 'otp_at']);
         $request->session()->regenerate();
 
         return redirect()->intended(route('me'));
@@ -117,7 +133,7 @@ class LoginController extends Controller
                 ? "একটু অপেক্ষা করুন: {$error['seconds']} সেকেন্ড পর আবার চাইতে পারবেন। / Wait {$error['seconds']} seconds before asking again."
                 : 'অনেকবার কোড চাওয়া হয়েছে। পরে চেষ্টা করুন বা ইমেইল লিংক নিন। / Too many codes. Try later or use an email link.']);
         }
-        $request->session()->put('otp_phone', $phone);
+        $request->session()->put(['otp_phone' => $phone, 'otp_at' => now()->timestamp]);
 
         return back()->with('success', 'কোড পাঠানো হয়েছে / Code sent');
     }
@@ -129,7 +145,7 @@ class LoginController extends Controller
         if (! $otp->verify($phone, (string) $request->input('code'))) {
             throw ValidationException::withMessages(['code' => 'কোড মেলেনি বা মেয়াদ শেষ। / Wrong or expired code.']);
         }
-        $request->session()->forget('otp_phone');
+        $request->session()->forget(['otp_phone', 'otp_at']);
 
         $user = User::where('phone', $phone)->first();
         if (! $user) {
