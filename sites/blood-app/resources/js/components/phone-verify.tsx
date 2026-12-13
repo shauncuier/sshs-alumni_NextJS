@@ -124,7 +124,7 @@ export function PhoneVerify({ codeSentTo }: { codeSentTo?: string | null }) {
             <Button
                 type="submit"
                 size="lg"
-                disabled={code.processing || code.data.code.length < 6}
+                disabled={code.processing || code.data.code.length < 4}
             >
                 <Bi bn="নিশ্চিত করুন" en="Confirm" enClassName="text-white/80" />
             </Button>

@@ -422,7 +422,7 @@ function ConfirmStep({ pending }: { pending: NonNullable<Props['pending']> }) {
                     <Button
                         type="submit"
                         size="lg"
-                        disabled={form.processing || form.data.code.length < 6}
+                        disabled={form.processing || form.data.code.length < 4}
                     >
                         <Bi
                             bn="নিশ্চিত করে পাঠান"
