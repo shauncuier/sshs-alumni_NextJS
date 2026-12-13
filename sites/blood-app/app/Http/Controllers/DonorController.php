@@ -23,7 +23,7 @@ class DonorController extends Controller
         $query = DonorProfile::listed()->with('user')->withCount('donations')
             ->join('users', 'users.id', '=', 'donor_profiles.user_id')
             ->select('donor_profiles.*')
-            ->when($group, fn ($w) => $w->whereIn('blood_group', Blood::compatibleDonorGroups($group)))
+            ->when($group, fn ($w) => $w->whereIn('blood_group', Blood::donorGroupsFor($group)))
             ->when($district, fn ($w) => $w->where('district', $district))
             ->when($readyOnly, fn ($w) => $w->ready())
             ->when($q !== '', function ($w) use ($q) {
@@ -45,7 +45,7 @@ class DonorController extends Controller
             ->paginate(24)->withQueryString();
 
         $readyCount = $group
-            ? DonorProfile::ready()->whereIn('blood_group', Blood::compatibleDonorGroups($group))->when($district, fn ($w) => $w->where('district', $district))->count()
+            ? DonorProfile::ready()->whereIn('blood_group', Blood::donorGroupsFor($group))->when($district, fn ($w) => $w->where('district', $district))->count()
             : null;
 
         return Inertia::render('donors/index', [
@@ -59,7 +59,6 @@ class DonorController extends Controller
                 'next_page_url' => $page->nextPageUrl(),
             ],
             'readyCount' => $readyCount,
-            'compatible' => $group ? Blood::compatibleDonorGroups($group) : null,
             'districts' => Districts::forSelect(),
         ]);
     }

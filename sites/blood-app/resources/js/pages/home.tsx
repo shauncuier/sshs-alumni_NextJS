@@ -31,7 +31,6 @@ type Props = {
         fulfilledAll: number;
     };
     openRequests: Req[];
-    compatible: Record<BloodGroup, BloodGroup[]>;
     districts: DivisionOption[];
     defaultDistrict: string;
     gapDays: number;
@@ -54,7 +53,6 @@ export default function Home({
     canGive,
     stats,
     openRequests,
-    compatible,
     districts,
     defaultDistrict,
     gapDays,
@@ -203,11 +201,7 @@ export default function Home({
                                     <b className="text-forest-900">
                                         {groupLabel(group)}
                                     </b>{' '}
-                                    রোগীকে দিতে পারেন:{' '}
-                                    {compatible[group]
-                                        .map(groupLabel)
-                                        .join(', ')}{' '}
-                                    — সব জেলায়{' '}
+                                    গ্রুপের রক্তদাতা সব জেলায়{' '}
                                     <b className="text-forest-900">
                                         {bnDigits(canGive[group] ?? 0)} জন
                                     </b>{' '}
@@ -378,60 +372,7 @@ export default function Home({
                 </ol>
             </section>
 
-            {/* 6. Who can give to whom; follows the group picked above. */}
-            <section className="mx-auto mt-12 max-w-6xl px-4">
-                <SectionTitle
-                    bn="কে কাকে রক্ত দিতে পারেন"
-                    en="Who can give to whom"
-                />
-                <p className="mt-1 text-sm text-muted">
-                    লাল রক্তকণিকার (whole blood / RBC) সাধারণ নিয়ম। চূড়ান্ত সিদ্ধান্ত
-                    হাসপাতালের ক্রসম্যাচ।
-                </p>
-                <div className="mt-5 overflow-hidden rounded-card bg-white shadow-card">
-                    <table className="w-full text-sm">
-                        <thead className="bg-paper text-left text-xs text-muted">
-                            <tr>
-                                <th className="px-4 py-2.5 font-semibold">
-                                    রোগী · Patient
-                                </th>
-                                <th className="px-4 py-2.5 font-semibold">
-                                    যাদের রক্ত নিতে পারেন · Can receive from
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-line">
-                            {GROUPS.map((g) => (
-                                <tr
-                                    key={g}
-                                    className={cn(group === g && 'bg-blood-50')}
-                                >
-                                    <th
-                                        scope="row"
-                                        className="px-4 py-2.5 text-left font-display text-lg font-bold text-blood-700 tabular-nums"
-                                    >
-                                        {groupLabel(g)}
-                                    </th>
-                                    <td className="px-4 py-2.5">
-                                        <span className="flex flex-wrap gap-1.5">
-                                            {compatible[g].map((d) => (
-                                                <span
-                                                    key={d}
-                                                    className="rounded-tag border border-line px-2 py-0.5 font-display text-sm font-semibold text-forest-800 tabular-nums"
-                                                >
-                                                    {groupLabel(d)}
-                                                </span>
-                                            ))}
-                                        </span>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            {/* 7. Become a donor. */}
+            {/* 6. Become a donor. */}
             <section className="mx-auto mt-12 max-w-6xl px-4">
                 <div className="grid gap-6 overflow-hidden rounded-card bg-amber-soft p-6 md:grid-cols-[1.2fr_1fr] md:items-center md:p-10">
                     <div>

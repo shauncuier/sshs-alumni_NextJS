@@ -6,9 +6,10 @@ use App\Models\RequestNotification;
 use App\Models\Setting;
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('texts only ready, compatible, listed donors in the district', function () {
+it('texts only ready, same-group, listed donors in the district', function () {
     $match = donor(['blood_group' => 'O+']);
-    $alsoMatch = donor(['blood_group' => 'O-']);
+    $otherMatch = donor(['blood_group' => 'O+']);
+    $otherGroup = donor(['blood_group' => 'O-']); // could give to O+, but only the same group is asked
     $wrongGroup = donor(['blood_group' => 'A+']);
     $otherDistrict = donor(['district' => 'dhaka']);
     $resting = donor(['last_donated' => today()->subDays(30)]);
@@ -21,8 +22,8 @@ it('texts only ready, compatible, listed donors in the district', function () {
     $r = BloodRequest::first();
 
     $told = RequestNotification::where('request_id', $r->id)->pluck('user_id')->all();
-    expect($told)->toEqualCanonicalizing([$match->id, $alsoMatch->id]);
-    foreach ([$wrongGroup, $otherDistrict, $resting, $paused, $out, $unverified] as $u) {
+    expect($told)->toEqualCanonicalizing([$match->id, $otherMatch->id]);
+    foreach ([$otherGroup, $wrongGroup, $otherDistrict, $resting, $paused, $out, $unverified] as $u) {
         expect(sms()->to($u->phone))->toBeEmpty();
     }
     expect(sms()->to($match->phone, 'request')[0]['message'])->toContain('/r/'.$r->code.'/');
@@ -174,4 +175,13 @@ it('makes a signed-in person with an unverified phone confirm it by code', funct
 
     $this->actingAs($u)->post('/requests/confirm', ['code' => sms()->lastCode($u->phone)])->assertRedirect();
     expect(BloodRequest::count())->toBe(1)->and($u->fresh()->phone_verified_at)->not->toBeNull();
+});
+
+it('lists and counts only donors of the exact group asked for', function () {
+    donor(['blood_group' => 'AB+']);
+    donor(['blood_group' => 'AB-']);
+    donor(['blood_group' => 'O-']);
+
+    $this->get('/donors?group=AB%2B')->assertInertia(fn ($p) => $p->where('readyCount', 1)->has('donors.data', 1));
+    $this->get('/')->assertInertia(fn ($p) => $p->where('canGive.AB+', 1)->where('canGive.O-', 1));
 });

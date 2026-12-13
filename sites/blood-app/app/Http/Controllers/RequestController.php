@@ -93,7 +93,7 @@ class RequestController extends Controller
             if (! $target?->donorProfile?->isListed()) {
                 throw ValidationException::withMessages(['target_user_id' => 'এই রক্তদাতা এখন তালিকায় নেই। / This donor is no longer listed.']);
             }
-            if (! in_array($target->donorProfile->blood_group, Blood::compatibleDonorGroups($data['patient_group']), true)) {
+            if (! in_array($target->donorProfile->blood_group, Blood::donorGroupsFor($data['patient_group']), true)) {
                 throw ValidationException::withMessages(['patient_group' => "রোগীর {$data['patient_group']} গ্রুপের সাথে এই রক্তদাতার {$target->donorProfile->blood_group} মেলে না। / This donor's group does not match the patient."]);
             }
         }
@@ -172,10 +172,10 @@ class RequestController extends Controller
         }
         $isOwner = $r->isOwnedBy($user);
         $myResponse = $donor ? $r->responses()->where('user_id', $donor->id)->value('status') : null;
-        $compatible = Blood::compatibleDonorGroups($r->patient_group);
+        $compatible = Blood::donorGroupsFor($r->patient_group);
         $donorProfile = $donor?->donorProfile;
 
-        // Signed-in compatible donor who was not told can still offer, on public requests.
+        // Signed-in same-group donor who was not told can still offer, on public requests.
         $canOffer = ! $isOwner && $r->isActive() && $donorProfile && $donorProfile->isListed()
             && in_array($donorProfile->blood_group, $compatible, true)
             && ($r->target_user_id === null || $r->target_user_id === $donor->id);
@@ -225,7 +225,7 @@ class RequestController extends Controller
         if (! $bloodRequest->isActive() && $data['status'] !== 'donated') {
             return back()->with('error', 'এই অনুরোধ আর খোলা নেই। / This request is closed.');
         }
-        $compatible = in_array($donor->donorProfile->blood_group, Blood::compatibleDonorGroups($bloodRequest->patient_group), true);
+        $compatible = in_array($donor->donorProfile->blood_group, Blood::donorGroupsFor($bloodRequest->patient_group), true);
         abort_unless($compatible, 403);
         if (RateLimiter::tooManyAttempts('respond:'.$donor->id, 30)) {
             abort(429);

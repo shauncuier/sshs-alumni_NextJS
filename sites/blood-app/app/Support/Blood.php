@@ -5,32 +5,21 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
-/** Blood groups, who can receive from whom, phone numbers and the donation gap. */
+/** Blood groups, donor matching, phone numbers and the donation gap. */
 final class Blood
 {
     /** Blood groups in display order. */
     public const GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
     /**
-     * Donor groups a patient of each group can receive red cells from, the patient's own group first.
+     * Donor groups matched to a patient: the same group only (association rule since
+     * 2026-12-14; the hospital crossmatch decides anything wider).
      *
-     * @var array<string, list<string>>
+     * @return list<string>
      */
-    private const COMPATIBLE = [
-        'O-' => ['O-'],
-        'O+' => ['O+', 'O-'],
-        'A-' => ['A-', 'O-'],
-        'A+' => ['A+', 'A-', 'O+', 'O-'],
-        'B-' => ['B-', 'O-'],
-        'B+' => ['B+', 'B-', 'O+', 'O-'],
-        'AB-' => ['AB-', 'A-', 'B-', 'O-'],
-        'AB+' => ['AB+', 'AB-', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-'],
-    ];
-
-    /** @return list<string> */
-    public static function compatibleDonorGroups(string $patient): array
+    public static function donorGroupsFor(string $patient): array
     {
-        return self::COMPATIBLE[$patient] ?? [];
+        return self::isGroup($patient) ? [$patient] : [];
     }
 
     public static function isGroup(?string $group): bool

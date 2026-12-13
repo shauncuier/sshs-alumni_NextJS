@@ -277,7 +277,7 @@ function DonorPanel({
     return (
         <Card className="p-5">
             <div className="font-semibold text-forest-900">
-                রক্ত দিতে পারেন: {compatible.map(groupLabel).join(', ')}
+                দরকার: {compatible.map(groupLabel).join(', ')} গ্রুপের রক্তদাতা
             </div>
             <p className="mt-1 text-sm text-muted">
                 এই গ্রুপের কেউ হলে সাইন ইন করে "হ্যাঁ" বলুন। রক্তদাতা না হলে আগে যোগ দিন।

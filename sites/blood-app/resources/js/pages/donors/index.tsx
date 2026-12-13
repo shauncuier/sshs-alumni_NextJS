@@ -17,7 +17,6 @@ type Props = {
     };
     donors: Paginated<DonorCard>;
     readyCount: number | null;
-    compatible: string[] | null;
     districts: DivisionOption[];
 };
 
@@ -25,7 +24,6 @@ export default function Donors({
     filters,
     donors,
     readyCount,
-    compatible,
     districts,
 }: Props) {
     const [q, setQ] = useState(filters.q);
@@ -45,7 +43,7 @@ export default function Donors({
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
-                only: ['filters', 'donors', 'readyCount', 'compatible'],
+                only: ['filters', 'donors', 'readyCount'],
             },
         );
     }
@@ -142,15 +140,6 @@ export default function Donors({
                     </label>
                 </div>
             </div>
-
-            {filters.group && compatible && (
-                <p className="mt-2 text-sm text-muted">
-                    {groupLabel(filters.group)} রোগী রক্ত নিতে পারেন:{' '}
-                    <b className="text-ink">
-                        {compatible.map(groupLabel).join(', ')}
-                    </b>
-                </p>
-            )}
 
             {filters.group && (readyCount ?? 0) > 0 && (
                 <Link

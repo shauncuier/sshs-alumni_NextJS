@@ -29,7 +29,7 @@ class RequestDispatcher
     {
         $districts = $round >= 2 ? Districts::sameDivision($r->district) : [$r->district];
         $already = $r->notifications()->pluck('user_id');
-        $groups = Blood::compatibleDonorGroups($r->patient_group);
+        $groups = Blood::donorGroupsFor($r->patient_group);
 
         return DonorProfile::ready()->with('user')
             ->whereIn('blood_group', $groups)

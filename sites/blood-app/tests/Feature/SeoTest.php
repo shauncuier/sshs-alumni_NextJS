@@ -36,8 +36,7 @@ it('serves a sitemap of public pages only', function () {
 it('sends the home page what the new sections need', function () {
     $this->get('/')->assertInertia(fn ($p) => $p->component('home')
         ->has('faq', 6)
-        ->where('compatible.O-', ['O-'])
-        ->where('compatible.AB+', fn ($g) => count($g) === 8)
+        ->missing('compatible')
         ->has('districts')
         ->where('defaultDistrict', config('blood.default_district')));
 });

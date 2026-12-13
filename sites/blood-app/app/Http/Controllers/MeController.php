@@ -32,7 +32,7 @@ class MeController extends Controller
                 ->where('district', $p->district)
                 ->whereIn('patient_group', array_keys(array_filter(
                     array_combine(Blood::GROUPS, Blood::GROUPS),
-                    fn ($g) => in_array($p->blood_group, Blood::compatibleDonorGroups($g), true),
+                    fn ($g) => in_array($p->blood_group, Blood::donorGroupsFor($g), true),
                 )))
                 ->where(fn ($q) => $q->whereNull('requester_id')->orWhere('requester_id', '!=', $user->id))
                 ->whereDoesntHave('responses', fn ($q) => $q->where('user_id', $user->id))
