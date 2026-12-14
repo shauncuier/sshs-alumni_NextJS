@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { DistrictSelect } from '@/components/blood';
 import { RequestCard, rowList } from '@/components/cards';
 import { DropPlusIcon, ListIcon } from '@/components/icons';
@@ -29,6 +29,16 @@ export default function Requests({
                     <DropPlusIcon className="size-5" /> নতুন অনুরোধ
                 </ButtonLink>
             </PageHeader>
+            <p className="-mt-3 mb-4 text-sm text-muted">
+                আগে অনুরোধ পাঠিয়েছেন?{' '}
+                <Link
+                    href="/track"
+                    className="font-semibold text-forest-700 underline"
+                >
+                    রেফারেন্স দিয়ে খুঁজুন
+                </Link>{' '}
+                <small lang="en">Track yours</small>
+            </p>
 
             <DistrictSelect
                 districts={districts}

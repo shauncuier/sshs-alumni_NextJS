@@ -35,6 +35,9 @@ final class Present
 
         return [
             'code' => $r->code,
+            'ref' => $r->reference(),
+            'component' => $r->component,
+            'urgency' => $r->urgency,
             'group' => $r->patient_group,
             'units' => $r->units,
             'units_received' => $r->units_received,
@@ -48,7 +51,7 @@ final class Present
                 $days === 1 => 'আগামীকাল',
                 default => $r->needed_by->format('j M'),
             },
-            'urgent' => $r->isActive() && $days <= 1,
+            'urgent' => $r->isActive() && ($days <= 1 || $r->urgency === 'critical'),
             'status' => $r->status,
             'responders' => (int) ($r->yes_count ?? 0),
             'created_ago' => $r->created_at?->locale('bn')->diffForHumans() ?? '',

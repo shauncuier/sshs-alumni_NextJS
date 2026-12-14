@@ -20,7 +20,10 @@ class RequestManager
         $r = BloodRequest::create([
             'code' => BloodRequest::newCode(),
             'requester_id' => $requester->id,
+            'patient_name' => $data['patient_name'] ?? null,
             'patient_group' => $data['patient_group'],
+            'component' => $data['component'] ?? 'whole',
+            'urgency' => $data['urgency'] ?? 'urgent',
             'units' => (int) $data['units'],
             'hospital' => $data['hospital'],
             'bank_id' => $data['bank_id'] ?? null,
@@ -28,6 +31,8 @@ class RequestManager
             'needed_by' => $data['needed_by'],
             'contact_name' => $data['contact_name'],
             'contact_phone' => $data['contact_phone'],
+            'relationship' => $data['relationship'] ?? null,
+            'alt_phone' => $data['alt_phone'] ?? null,
             'note' => $data['note'] ?? null,
             'target_user_id' => $data['target_user_id'] ?? null,
             'ip_hash' => $ipHash,
@@ -38,7 +43,7 @@ class RequestManager
             $told = $this->dispatcher->dispatch($r->fresh());
             $target = $r->target_user_id ? User::find($r->target_user_id) : null;
             $this->dispatcher->tellAdmin('New request: '.$r->patient_group.' at '.$r->hospital, [
-                'Code '.$r->code.', '.$r->units.' bag(s), '.Districts::english($r->district).', needed by '.$r->needed_by->format('j M'),
+                $r->reference().', '.($r->urgency === 'critical' ? 'CRITICAL, ' : '').$r->units.' bag(s) of '.str_replace('_', ' ', $r->component).', '.Districts::english($r->district).', needed by '.$r->needed_by->format('j M'),
                 'Contact: '.$r->contact_name.' '.$r->contact_phone,
                 $target ? 'Sent only to '.$target->name.($target->batch ? ' (SSC '.$target->batch.')' : '') : "Donors told: $told",
             ], $r);

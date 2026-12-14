@@ -32,7 +32,12 @@ Route::get('/requests/new', [RequestController::class, 'create'])->name('request
 Route::post('/requests', [RequestController::class, 'store'])->middleware('throttle:20,1')->name('requests.store');
 Route::post('/requests/confirm', [RequestController::class, 'confirm'])->middleware('throttle:10,1')->name('requests.confirm');
 Route::post('/requests/cancel-pending', [RequestController::class, 'cancelPending'])->name('requests.cancel-pending');
+Route::get('/track', [RequestController::class, 'track'])->name('requests.track');
+Route::post('/track', [RequestController::class, 'trackSend'])->middleware('throttle:10,1')->name('requests.track.send');
+Route::post('/track/verify', [RequestController::class, 'trackVerify'])->middleware('throttle:15,1')->name('requests.track.verify');
+Route::post('/track/cancel', [RequestController::class, 'trackCancel'])->name('requests.track.cancel');
 Route::get('/r/{bloodRequest}/{token?}', [RequestController::class, 'show'])->name('requests.show');
+Route::post('/r/{bloodRequest}/report', [RequestController::class, 'report'])->middleware('throttle:5,1')->name('requests.report');
 Route::post('/r/{bloodRequest}/respond', [RequestController::class, 'respond'])->middleware('throttle:30,1')->name('requests.respond');
 
 // Sign in: SMS code or email link. Old app's manage links still work.

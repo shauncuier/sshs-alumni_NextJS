@@ -177,6 +177,7 @@ export default function PublicLayout({
                     >
                         <Link href="/eligibility">কে রক্ত দিতে পারেন</Link>
                         <Link href="/join">রক্তদাতা হোন</Link>
+                        <Link href="/track">অনুরোধ খুঁজুন</Link>
                         <Link href="/camps">রক্তদান ক্যাম্প</Link>
                         <Link href="/leaderboard">শীর্ষ রক্তদাতা</Link>
                         <Link href="/about">আমাদের কথা</Link>

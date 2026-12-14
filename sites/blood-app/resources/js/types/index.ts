@@ -34,8 +34,15 @@ export type RequestStatus =
     | 'expired'
     | 'cancelled';
 
+export type RequestComponent = 'whole' | 'red_cells' | 'platelets' | 'plasma';
+export type RequestUrgency = 'critical' | 'urgent' | 'planned';
+
 export type RequestCard = {
     code: string;
+    /** EXB-AB12CD, the reference people read out. */
+    ref: string;
+    component: RequestComponent;
+    urgency: RequestUrgency;
     group: BloodGroup;
     units: number;
     units_received: number;

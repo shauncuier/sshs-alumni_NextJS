@@ -11,8 +11,22 @@ import {
     ShieldIcon,
     UserIcon,
 } from '@/components/icons';
-import { Alert, Button, Card, Pill, buttonClass } from '@/components/ui';
-import { bnDigits, groupLabel, telHref } from '@/lib/blood';
+import {
+    Alert,
+    Button,
+    Card,
+    Pill,
+    Select,
+    Textarea,
+    buttonClass,
+} from '@/components/ui';
+import {
+    COMPONENTS,
+    REPORT_REASONS,
+    bnDigits,
+    groupLabel,
+    telHref,
+} from '@/lib/blood';
 import type { RequestCard } from '@/types';
 
 type Responder = {
@@ -28,6 +42,9 @@ type Responder = {
 type Props = {
     request: RequestCard & {
         note: string | null;
+        patient_name: string | null;
+        relationship: string | null;
+        alt_phone: string | null;
         contact_name: string | null;
         contact_phone: string | null;
         target_name: string | null;
@@ -43,11 +60,16 @@ type Props = {
     compatible: string[];
     responders: Responder[];
     shareUrl: string;
+    reported: boolean;
 };
 
 export default function ShowRequest(props: Props) {
     const { request: r, viewer } = props;
     const active = r.status === 'open' || r.status === 'matched';
+    const what =
+        r.component === 'whole'
+            ? ['রক্ত', 'blood']
+            : [COMPONENTS[r.component][0], COMPONENTS[r.component][1]];
     usePoll(
         20000,
         { only: ['request', 'responders'] },
@@ -57,7 +79,7 @@ export default function ShowRequest(props: Props) {
     return (
         <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
             <Head
-                title={`${groupLabel(r.group)} রক্ত দরকার — ${r.district_name}`}
+                title={`${groupLabel(r.group)} ${what[0]} দরকার — ${r.district_name}`}
             />
 
             <Card className="overflow-hidden">
@@ -74,11 +96,12 @@ export default function ShowRequest(props: Props) {
                         </span>
                         <div className="flex-1">
                             <div className="font-display text-2xl leading-tight font-bold">
-                                {groupLabel(r.group)} রক্ত দরকার,{' '}
+                                {groupLabel(r.group)} {what[0]} দরকার,{' '}
                                 {bnDigits(r.units)} ব্যাগ
                             </div>
                             <div lang="en" className="text-sm text-white/80">
-                                {r.group} blood needed, {r.units} bag
+                                {r.group} {what[1].toLowerCase()} needed,{' '}
+                                {r.units} bag
                                 {r.units > 1 ? 's' : ''}
                             </div>
                         </div>
@@ -89,11 +112,25 @@ export default function ShowRequest(props: Props) {
                         <StatusPill status={r.status} />
                         {r.urgent && (
                             <Pill className="bg-blood-600 text-white">
-                                জরুরি · Urgent
+                                {r.urgency === 'critical'
+                                    ? 'খুব জরুরি · Critical'
+                                    : 'জরুরি · Urgent'}
                             </Pill>
                         )}
-                        <span className="text-xs text-muted">কোড {r.code}</span>
+                        <span className="text-xs text-muted">
+                            রেফারেন্স{' '}
+                            <b className="font-semibold text-ink tabular-nums">
+                                {r.ref}
+                            </b>
+                        </span>
                     </div>
+                    {r.patient_name && (
+                        <Info
+                            icon={<UserIcon />}
+                            bn={`রোগী: ${r.patient_name}`}
+                            en="Private: only you and the admins see the name"
+                        />
+                    )}
                     <Info
                         icon={<MapPinIcon />}
                         bn={r.hospital}
@@ -126,6 +163,9 @@ export default function ShowRequest(props: Props) {
                 {viewer === 'owner' && <OwnerPanel {...props} />}
                 {viewer !== 'owner' && <DonorPanel {...props} />}
             </div>
+            {viewer !== 'owner' && (
+                <ReportBox code={r.code} reported={props.reported} />
+            )}
         </div>
     );
 }
@@ -191,12 +231,23 @@ function DonorPanel({
                         </span>
                         <span className="flex-1">
                             <span className="block text-sm text-forest-200">
-                                {r.contact_name} — কল করুন
+                                {r.contact_name}
+                                {r.relationship && ` (${r.relationship})`} — কল
+                                করুন
                             </span>
                             <span className="text-xl font-bold tabular-nums">
                                 {r.contact_phone}
                             </span>
                         </span>
+                    </a>
+                )}
+                {r.alt_phone && (
+                    <a
+                        href={telHref(r.alt_phone)}
+                        className="mt-2 flex items-center gap-2 px-1 text-sm font-semibold text-forest-700 hover:underline"
+                    >
+                        <PhoneIcon className="size-4" /> বিকল্প নম্বর{' '}
+                        <span className="tabular-nums">{r.alt_phone}</span>
                     </a>
                 )}
                 {active && myResponse === 'can_donate' && (
@@ -319,6 +370,21 @@ function OwnerPanel({ request: r, responders }: Props) {
 
     return (
         <div className="flex flex-col gap-4">
+            <p className="rounded-control border border-dashed border-forest-200 bg-white px-4 py-3 text-sm">
+                রেফারেন্স <b className="tabular-nums">{r.ref}</b> লিখে রাখুন। অন্য
+                ফোন থেকে খুলতে{' '}
+                <Link
+                    href="/track"
+                    className="font-semibold text-forest-700 underline"
+                >
+                    অনুরোধ খুঁজুন
+                </Link>{' '}
+                পাতায় এটি আর আপনার নম্বর দিন।
+                <small lang="en" className="block">
+                    Keep this reference to open the request again from any
+                    phone.
+                </small>
+            </p>
             {active && (
                 <Alert tone="info">
                     {r.target_name ? (
@@ -484,5 +550,95 @@ function ShareButton() {
         >
             {copied ? 'লিংক কপি হয়েছে ✓' : 'শেয়ার করুন · Share'}
         </button>
+    );
+}
+
+/** Anyone but the requester can flag the request; admins get an email. */
+function ReportBox({ code, reported }: { code: string; reported: boolean }) {
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState('fake');
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    if (reported) {
+        return (
+            <p className="mt-6 text-center text-xs text-muted">
+                আপনি এই অনুরোধটি রিপোর্ট করেছেন। অ্যাডমিন দেখবেন।{' '}
+                <span lang="en">You reported this request.</span>
+            </p>
+        );
+    }
+    if (!open) {
+        return (
+            <p className="mt-6 text-center text-xs text-muted">
+                সন্দেহজনক মনে হচ্ছে? টাকা চাওয়া হয়েছে?{' '}
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="font-semibold text-blood-700 underline"
+                >
+                    রিপোর্ট করুন · Report
+                </button>
+            </p>
+        );
+    }
+    return (
+        <Card className="mt-6 p-5">
+            <form
+                onSubmit={(ev) => {
+                    ev.preventDefault();
+                    router.post(
+                        `/r/${code}/report`,
+                        { reason, note },
+                        {
+                            preserveScroll: true,
+                            onStart: () => setBusy(true),
+                            onFinish: () => setBusy(false),
+                        },
+                    );
+                }}
+                className="flex flex-col gap-3"
+            >
+                <Bi
+                    bn="অনুরোধটি রিপোর্ট করুন"
+                    en="Report this request"
+                    stack
+                    className="font-semibold text-forest-900"
+                />
+                <p className="text-sm text-muted">
+                    রক্ত সবসময় বিনামূল্যে। কেউ টাকা চাইলে রিপোর্ট করুন। অ্যাডমিন যাচাই করবেন।
+                </p>
+                <Select
+                    aria-label="Reason"
+                    value={reason}
+                    onChange={(ev) => setReason(ev.target.value)}
+                >
+                    {REPORT_REASONS.map(([value, bn, en]) => (
+                        <option key={value} value={value}>
+                            {bn} · {en}
+                        </option>
+                    ))}
+                </Select>
+                <Textarea
+                    aria-label="Details"
+                    value={note}
+                    onChange={(ev) => setNote(ev.target.value)}
+                    maxLength={300}
+                    placeholder="কী হয়েছে, সংক্ষেপে (ঐচ্ছিক)"
+                />
+                <div className="flex gap-2">
+                    <Button type="submit" disabled={busy}>
+                        রিপোর্ট পাঠান
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setOpen(false)}
+                    >
+                        বাতিল
+                    </Button>
+                </div>
+            </form>
+        </Card>
     );
 }

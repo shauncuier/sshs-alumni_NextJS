@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\BloodBank;
 use App\Models\BloodRequest;
 use App\Models\RequestNotification;
+use App\Models\RequestReport;
 use App\Models\User;
 use App\Services\Otp;
+use App\Services\RequestDispatcher;
 use App\Services\RequestManager;
 use App\Support\Blood;
 use App\Support\Client;
@@ -64,6 +66,8 @@ class RequestController extends Controller
             'verifiedPhone' => $user?->phone_verified_at ? $user->phone : null,
             'target' => $target,
             'pending' => $pending ? ['contact_phone' => $pending['contact_phone'], 'patient_group' => $pending['patient_group'], 'hospital' => $pending['hospital']] : null,
+            // "Edit details" after the SMS step brings the typed form back.
+            'draft' => $request->session()->get('request_draft'),
             'banks' => BloodBank::where('active', true)->orderBy('name')->get(['id', 'name', 'name_bn', 'district']),
             'districts' => Districts::forSelect(),
         ]);
@@ -73,6 +77,9 @@ class RequestController extends Controller
     {
         $data = $request->validate([
             'patient_group' => ['required', Rule::in(Blood::GROUPS)],
+            'patient_name' => ['nullable', 'string', 'max:100'],
+            'component' => ['required', Rule::in(BloodRequest::COMPONENTS)],
+            'urgency' => ['required', Rule::in(BloodRequest::URGENCIES)],
             'units' => ['required', 'integer', 'between:1,10'],
             'hospital' => ['required', 'string', 'max:150'],
             'bank_id' => ['nullable', 'integer', 'exists:blood_banks,id'],
@@ -80,6 +87,8 @@ class RequestController extends Controller
             'needed_by' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.now()->addDays(30)->toDateString()],
             'contact_name' => ['required', 'string', 'max:100'],
             'contact_phone' => ['required', 'string', 'max:20'],
+            'relationship' => ['nullable', 'string', 'max:30'],
+            'alt_phone' => ['nullable', 'string', 'max:20'],
             'note' => ['nullable', 'string', 'max:500'],
             'target_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'website' => ['prohibited'], // honeypot
@@ -87,6 +96,13 @@ class RequestController extends Controller
 
         $data['contact_phone'] = Blood::normalizePhone($data['contact_phone'])
             ?? throw ValidationException::withMessages(['contact_phone' => 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)। / Enter a Bangladesh mobile number.']);
+        if (! empty($data['alt_phone'])) {
+            $data['alt_phone'] = Blood::normalizePhone($data['alt_phone'])
+                ?? throw ValidationException::withMessages(['alt_phone' => 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)। / Enter a Bangladesh mobile number.']);
+            if ($data['alt_phone'] === $data['contact_phone']) {
+                $data['alt_phone'] = null;
+            }
+        }
 
         if (! empty($data['target_user_id'])) {
             $target = User::with('donorProfile')->find($data['target_user_id']);
@@ -116,6 +132,7 @@ class RequestController extends Controller
                 : 'অনেকবার কোড চাওয়া হয়েছে, পরে চেষ্টা করুন। / Too many codes, try later.']);
         }
         $request->session()->put('pending_request', $data + ['at' => now()->timestamp]);
+        $request->session()->put('request_draft', $data);
 
         return redirect()->route('requests.create')->with('success', 'কোড পাঠানো হয়েছে / Code sent');
     }
@@ -147,7 +164,7 @@ class RequestController extends Controller
             Auth::login($user, remember: true);
             $request->session()->regenerate();
         }
-        $request->session()->forget('pending_request');
+        $request->session()->forget(['pending_request', 'request_draft']);
         unset($pending['at']);
         $this->checkLimits($request, $pending['contact_phone'], countIt: false);
         $r = $manager->create($pending, $user, Client::ipHash($request));
@@ -171,6 +188,7 @@ class RequestController extends Controller
             RequestNotification::where('token', $token)->whereNull('opened_at')->update(['opened_at' => now()]);
         }
         $isOwner = $r->isOwnedBy($user);
+        $isAdmin = $user && $user->role !== 'user';
         $myResponse = $donor ? $r->responses()->where('user_id', $donor->id)->value('status') : null;
         $compatible = Blood::donorGroupsFor($r->patient_group);
         $donorProfile = $donor?->donorProfile;
@@ -196,6 +214,9 @@ class RequestController extends Controller
         return Inertia::render('requests/show', [
             'request' => Present::request($r) + [
                 'note' => $isOwner || $donor ? $r->note : null,
+                'patient_name' => $isOwner || $isAdmin ? $r->patient_name : null,
+                'relationship' => $isOwner || $myResponse === 'can_donate' || $myResponse === 'donated' ? $r->relationship : null,
+                'alt_phone' => $isOwner || $myResponse === 'can_donate' || $myResponse === 'donated' ? $r->alt_phone : null,
                 'contact_name' => $isOwner || $myResponse === 'can_donate' || $myResponse === 'donated' ? $r->contact_name : null,
                 'contact_phone' => $isOwner || $myResponse === 'can_donate' || $myResponse === 'donated' ? $r->contact_phone : null,
                 'target_name' => $isOwner && $r->target ? $r->target->displayName() : null,
@@ -211,7 +232,102 @@ class RequestController extends Controller
             'compatible' => $compatible,
             'responders' => $responders,
             'shareUrl' => route('requests.show', $r->code),
+            'reported' => ! $isOwner && RequestReport::where('request_id', $r->id)->where('ip_hash', Client::ipHash($request))->exists(),
         ]);
+    }
+
+    /** Anyone can flag a request as fake, asking for money, wrong or abusive; admins are emailed. */
+    public function report(Request $request, BloodRequest $bloodRequest, RequestDispatcher $dispatcher): RedirectResponse
+    {
+        abort_if($bloodRequest->isOwnedBy($request->user()), 403);
+        $data = $request->validate([
+            'reason' => ['required', Rule::in(RequestReport::REASONS)],
+            'note' => ['nullable', 'string', 'max:300'],
+            'website' => ['prohibited'],
+        ]);
+        $report = RequestReport::firstOrCreate(
+            ['request_id' => $bloodRequest->id, 'ip_hash' => Client::ipHash($request)],
+            ['user_id' => $request->user()?->id, 'reason' => $data['reason'], 'note' => $data['note'] ?? null],
+        );
+        if ($report->wasRecentlyCreated) {
+            $count = $bloodRequest->reports()->whereNull('resolved_at')->count();
+            app()->terminating(fn () => $dispatcher->tellAdmin('Request reported: '.$bloodRequest->reference(), [
+                'Reason: '.$data['reason'].(! empty($data['note']) ? ' - '.$data['note'] : ''),
+                "Open reports on this request: $count",
+                $bloodRequest->patient_group.' at '.$bloodRequest->hospital.', contact '.$bloodRequest->contact_name.' '.$bloodRequest->contact_phone,
+            ], $bloodRequest));
+        }
+
+        return back()->with('success', 'ধন্যবাদ, অ্যাডমিনকে জানানো হয়েছে। / Thank you, the admins have been told.');
+    }
+
+    /** Find your own request by its reference and the contact number, proven by an SMS code. */
+    public function track(Request $request): Response|RedirectResponse
+    {
+        $pending = $request->session()->get('track');
+
+        return Inertia::render('requests/track', [
+            'pending' => $pending && now()->timestamp - $pending['at'] < 1800 ? ['phone' => $pending['phone'], 'ref' => BloodRequest::REF_PREFIX.$pending['code']] : null,
+        ]);
+    }
+
+    public function trackSend(Request $request, Otp $otp): RedirectResponse
+    {
+        $data = $request->validate(['ref' => ['required', 'string', 'max:20'], 'phone' => ['required', 'string', 'max:20']]);
+        $code = BloodRequest::codeFromReference($data['ref']);
+        $phone = Blood::normalizePhone($data['phone']);
+        $r = $code && $phone ? BloodRequest::with('requester')->where('code', $code)->first() : null;
+        // One answer for a wrong reference and a wrong number, so neither can be guessed.
+        if (! $r || ($r->contact_phone !== $phone && $r->requester?->phone !== $phone)) {
+            throw ValidationException::withMessages(['ref' => 'রেফারেন্স আর নম্বর মেলেনি। অনুরোধের সময় দেওয়া নম্বর লিখুন। / Reference and number do not match.']);
+        }
+        if ($r->isOwnedBy($request->user())) {
+            return redirect()->route('requests.show', $r->code);
+        }
+        $error = $otp->send($phone, Client::ipHash($request));
+        if ($error) {
+            throw ValidationException::withMessages(['phone' => $error['error'] === 'wait'
+                ? "একটু অপেক্ষা করুন: {$error['seconds']} সেকেন্ড। / Wait {$error['seconds']} seconds."
+                : 'অনেকবার কোড চাওয়া হয়েছে, পরে চেষ্টা করুন। / Too many codes, try later.']);
+        }
+        $request->session()->put('track', ['code' => $r->code, 'phone' => $phone, 'at' => now()->timestamp]);
+
+        return redirect()->route('requests.track')->with('success', 'কোড পাঠানো হয়েছে / Code sent');
+    }
+
+    public function trackVerify(Request $request, Otp $otp): RedirectResponse
+    {
+        $pending = $request->session()->get('track');
+        if (! $pending || now()->timestamp - $pending['at'] > 1800) {
+            $request->session()->forget('track');
+
+            return redirect()->route('requests.track')->with('error', 'সময় শেষ, আবার চেষ্টা করুন। / Timed out, please try again.');
+        }
+        $request->validate(['code' => ['required', 'string', 'max:10']]);
+        if (! $otp->verify($pending['phone'], (string) $request->input('code'))) {
+            throw ValidationException::withMessages(['code' => 'কোড মেলেনি বা মেয়াদ শেষ। / Wrong or expired code.']);
+        }
+        $r = BloodRequest::where('code', $pending['code'])->firstOrFail();
+        $user = User::firstOrCreate(['phone' => $pending['phone']], [
+            'name' => $r->contact_name,
+            'source' => 'signup',
+            'phone_verified_at' => now(),
+        ]);
+        if (! $user->phone_verified_at) {
+            $user->update(['phone_verified_at' => now()]);
+        }
+        $request->session()->forget('track');
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+
+        return redirect()->route('requests.show', $r->code);
+    }
+
+    public function trackCancel(Request $request): RedirectResponse
+    {
+        $request->session()->forget('track');
+
+        return redirect()->route('requests.track');
     }
 
     public function respond(Request $request, BloodRequest $bloodRequest, RequestManager $manager): RedirectResponse

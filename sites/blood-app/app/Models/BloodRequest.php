@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,12 +13,17 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $code
  * @property int|null $requester_id
+ * @property string|null $patient_name
  * @property string $patient_group
+ * @property string $component
+ * @property string $urgency
+ * @property string|null $relationship
+ * @property string|null $alt_phone
  * @property int $units
  * @property int $units_received
  * @property string $hospital
  * @property string $district
- * @property \Carbon\CarbonImmutable $needed_by
+ * @property CarbonImmutable $needed_by
  * @property string $contact_name
  * @property string $contact_phone
  * @property string|null $note
@@ -28,6 +34,13 @@ use Illuminate\Support\Str;
 class BloodRequest extends Model
 {
     public const ACTIVE = ['open', 'matched'];
+
+    public const COMPONENTS = ['whole', 'red_cells', 'platelets', 'plasma'];
+
+    public const URGENCIES = ['critical', 'urgent', 'planned'];
+
+    /** Shown to people as EXB-AB12CD; the URL keeps the bare code. */
+    public const REF_PREFIX = 'EXB-';
 
     protected $guarded = ['id'];
 
@@ -48,6 +61,27 @@ class BloodRequest extends Model
         } while (self::where('code', $code)->exists());
 
         return $code;
+    }
+
+    public function reference(): string
+    {
+        return self::REF_PREFIX.$this->code;
+    }
+
+    /** "EXB-ab12cd", "exb ab12cd" or "AB12CD" -> "AB12CD" (null when it cannot be a code). */
+    public static function codeFromReference(string $ref): ?string
+    {
+        $code = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $ref));
+        if (str_starts_with($code, 'EXB') && strlen($code) > 6) {
+            $code = substr($code, 3);
+        }
+
+        return preg_match('/^[A-Z0-9]{6,8}$/', $code) ? $code : null;
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(RequestReport::class, 'request_id');
     }
 
     public function getRouteKeyName(): string

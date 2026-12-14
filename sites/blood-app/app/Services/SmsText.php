@@ -23,7 +23,13 @@ final class SmsText
     /** To a donor: who needs what, and the link to answer. */
     public static function request(BloodRequest $r, string $token): string
     {
-        $head = self::BRAND.': '.$r->patient_group.' blood needed at ';
+        $what = match ($r->component) {
+            'red_cells' => 'red cells',
+            'platelets' => 'platelets',
+            'plasma' => 'plasma',
+            default => 'blood',
+        };
+        $head = self::BRAND.': '.($r->urgency === 'critical' ? 'URGENT ' : '').$r->patient_group.' '.$what.' needed at ';
         $tail = ', '.$r->units.' bag'.($r->units > 1 ? 's' : '').' by '.$r->needed_by->format('j M').'. Can you give? '.self::host().'/r/'.$r->code.'/'.$token;
 
         return self::fit($head, Sms::ascii($r->hospital), Districts::english($r->district), $tail);

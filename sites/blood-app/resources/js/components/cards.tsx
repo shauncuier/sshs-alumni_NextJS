@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { bnDigits } from '@/lib/blood';
+import { bnDigits, COMPONENTS } from '@/lib/blood';
 import { cn } from '@/lib/utils';
 import type {
     DonorCard as Donor,
@@ -55,10 +55,14 @@ export function RequestCard({ r, href }: { r: Req; href?: string }) {
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     {r.urgent && (
-                        <Pill className="bg-blood-600 text-white">জরুরি</Pill>
+                        <Pill className="bg-blood-600 text-white">
+                            {r.urgency === 'critical' ? 'খুব জরুরি' : 'জরুরি'}
+                        </Pill>
                     )}
                     <Pill className="bg-paper text-ink">
                         {bnDigits(r.units)} ব্যাগ
+                        {r.component !== 'whole' &&
+                            ` ${COMPONENTS[r.component][0]}`}
                     </Pill>
                     {r.status !== 'open' && <StatusPill status={r.status} />}
                 </div>

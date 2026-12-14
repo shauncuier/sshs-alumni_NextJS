@@ -52,6 +52,8 @@ function requestData(array $over = []): array
 {
     return $over + [
         'patient_group' => 'O+',
+        'component' => 'whole',
+        'urgency' => 'urgent',
         'units' => 1,
         'hospital' => 'Chattogram Medical College Hospital',
         'district' => 'chattogram',
