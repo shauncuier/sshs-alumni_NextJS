@@ -47,7 +47,7 @@ export default function Dashboard({
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile
                     label="তালিকাভুক্ত দাতা"
-                    en={`${kpi.ready} ready now`}
+                    en={`${kpi.ready} available now`}
                     value={bnDigits(kpi.donors)}
                 />
                 <StatTile
@@ -186,7 +186,7 @@ export default function Dashboard({
                     <h2 className="mb-3 font-bold text-forest-900">
                         গ্রুপ অনুযায়ী দাতা{' '}
                         <small lang="en" className="font-normal">
-                            Donors by group (dark = ready)
+                            Donors by group (dark = available)
                         </small>
                     </h2>
                     <ul className="flex flex-col gap-2">

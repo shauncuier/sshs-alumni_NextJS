@@ -42,3 +42,21 @@ it('backs up every table with its rows', function () {
     array_map('unlink', $files);
     rmdir($dir);
 });
+
+it('keeps only the newest backups', function () {
+    $dir = sys_get_temp_dir().'/blood-backup-'.uniqid();
+    mkdir($dir);
+    foreach (['20260101-010000', '20260102-010000', '20260103-010000'] as $stamp) {
+        file_put_contents("{$dir}/blood-{$stamp}.sql", '-- old');
+    }
+
+    $this->artisan('blood:backup', ['--to' => $dir, '--keep' => 2])->assertSuccessful();
+
+    $files = array_map('basename', glob($dir.'/blood-*.sql'));
+    expect($files)->toHaveCount(2)
+        ->and($files)->toContain('blood-20260103-010000.sql')
+        ->and($files)->not->toContain('blood-20260101-010000.sql');
+
+    array_map('unlink', glob($dir.'/blood-*.sql'));
+    rmdir($dir);
+});

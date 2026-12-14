@@ -119,7 +119,7 @@ export default function Broadcast({ districts, remaining, log }: Props) {
                                     form.setData('ready_only', e.target.checked)
                                 }
                             />
-                            শুধু প্রস্তুত দাতা (১২০ দিন পার)
+                            শুধু সক্রিয় দাতা (১২০ দিন পার)
                         </label>
                         <Field
                             label="বার্তা (ইংরেজি অক্ষরে)"

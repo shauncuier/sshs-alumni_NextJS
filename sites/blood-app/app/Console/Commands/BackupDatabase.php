@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  * Writes every table of the app database (structure + rows) to one .sql file, through PDO,
  * because shared hosting blocks exec() and so mysqldump. Restore with: mysql db < file.sql.
  */
-#[Signature('blood:backup {--to= : Folder for the file (default: ../blood-private/backups next to the app)}')]
+#[Signature('blood:backup {--to= : Folder for the file (default: ../blood-private/backups next to the app)} {--keep=14 : Keep this many newest backups, delete older ones (0 = keep all)}')]
 #[Description('Save the whole blood database to an .sql file')]
 class BackupDatabase extends Command
 {
@@ -55,7 +55,24 @@ class BackupDatabase extends Command
         fclose($out);
 
         $this->info(count($tables)." tables, {$total} rows -> {$file}");
+        $this->prune($dir, (int) $this->option('keep'));
 
         return self::SUCCESS;
+    }
+
+    /** Daily cron: keep the newest $keep files so the backups folder cannot fill the disk. */
+    private function prune(string $dir, int $keep): void
+    {
+        if ($keep < 1) {
+            return;
+        }
+        $files = glob(rtrim($dir, '/\\').'/blood-*.sql') ?: [];
+        rsort($files); // names carry Ymd-His, so newest first
+        foreach (array_slice($files, $keep) as $old) {
+            @unlink($old);
+        }
+        if (count($files) > $keep) {
+            $this->line('Removed '.(count($files) - $keep).' old backup(s).');
+        }
     }
 }

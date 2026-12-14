@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Blood;
 use App\Support\Districts;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,8 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $available
  * @property bool $opted_out
  * @property bool $show_on_board
- * @property \Carbon\CarbonInterface|null $last_donated
- * @property \Carbon\CarbonInterface|null $verified_at
+ * @property CarbonInterface|null $last_donated
+ * @property CarbonInterface|null $verified_at
+ * @property CarbonInterface|null $consented_at
  * @property bool $member_active
  * @property-read User $user
  */
@@ -37,6 +39,7 @@ class DonorProfile extends Model
             'member_active' => 'boolean',
             'last_donated' => 'immutable_date',
             'verified_at' => 'datetime',
+            'consented_at' => 'datetime',
             'synced_at' => 'datetime',
         ];
     }

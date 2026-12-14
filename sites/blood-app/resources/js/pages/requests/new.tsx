@@ -96,7 +96,7 @@ function RequestForm({
                 en={
                     target
                         ? 'Ask one donor'
-                        : 'Request blood — matching ready donors get an SMS'
+                        : 'Request blood — matching available donors get an SMS'
                 }
             />
 

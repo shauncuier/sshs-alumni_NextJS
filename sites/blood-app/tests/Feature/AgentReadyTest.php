@@ -90,7 +90,7 @@ it('counts donors of the exact group without revealing anyone', function () {
     $text = mcp('tools/call', ['name' => 'find_donors', 'arguments' => ['group' => 'AB+', 'district' => 'Chattogram']])
         ->assertOk()->json('result.content.0.text');
 
-    expect($text)->toContain('1 AB+ donor is ready to give now in Chattogram district')
+    expect($text)->toContain('1 AB+ donor is available in Chattogram district')
         ->toContain(url('/requests/new?group=AB%2B&district=chattogram'))
         ->not->toContain($d->phone)->not->toContain($d->name);
 

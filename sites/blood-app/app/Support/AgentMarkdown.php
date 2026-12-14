@@ -37,7 +37,7 @@ final class AgentMarkdown
         $ready = DonorProfile::ready()->selectRaw('blood_group, COUNT(*) AS n')->groupBy('blood_group')->pluck('n', 'blood_group');
         $byGroup = collect(Blood::GROUPS)->map(fn ($g) => "$g: ".(int) ($ready[$g] ?? 0))->implode(', ');
         $pages = [
-            ['/requests/new', 'Request blood', 'Send a request; ready donors of the same group in the district get an SMS at once. Free.'],
+            ['/requests/new', 'Request blood', 'Send a request; available donors of the same group in the district get an SMS at once. Free.'],
             ['/donors', 'Find donors', 'Search donors by blood group, district, name or batch. Numbers are never shown.'],
             ['/requests', 'Open requests', 'Patients who need blood now.'],
             ['/banks', 'Blood banks', 'Blood banks and hospitals by district, with phone numbers.'],
@@ -52,19 +52,19 @@ final class AgentMarkdown
         return implode("\n", [
             '# ExSabujian Blood (রক্তদান · '.InfoPages::ORG_BN.')',
             '',
-            '> Free blood donor service of '.InfoPages::ORG_EN.', the alumni association of Sabuj Shikshayatan Government High School, Sitakunda, Chattogram, Bangladesh. It connects patients who need blood urgently with ready volunteer donors by SMS. Bangla first, English beneath.',
+            '> Free blood donor service of '.InfoPages::ORG_EN.', the alumni association of Sabuj Shikshayatan Government High School, Sitakunda, Chattogram, Bangladesh. It connects patients who need blood urgently with available volunteer donors by SMS. Bangla first, English beneath.',
             '',
             '## How it works',
             '',
             '- Send a request with the patient\'s blood group, hospital, district and date at '.url('/requests/new').'.',
-            '- Ready donors of exactly the same blood group in that district get an SMS at once.',
+            '- Available donors of exactly the same blood group in that district get an SMS at once.',
             '- A donor who taps "I can donate" has their name and phone number sent to the requester by SMS.',
             '- Donors rest '.Blood::gapDays().' days between donations. The service is free; never pay for blood.',
             '- Donor phone numbers are never published.',
             '',
             '## Right now',
             '',
-            '- Ready donors by group: '.$byGroup,
+            '- Available donors by group (listed donors, not blood stock): '.$byGroup,
             '- Open requests: '.BloodRequest::active()->count(),
             '',
             '## Main pages',

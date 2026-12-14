@@ -25,8 +25,8 @@ final class AgentTools
         return [
             [
                 'name' => 'find_donors',
-                'title' => 'Count ready blood donors',
-                'description' => 'How many volunteer donors of exactly this blood group are ready to give now (rested '.Blood::gapDays().'+ days), in one district or all of Bangladesh, plus the link to send them a request. Donor names and phone numbers are never returned: a donor\'s number reaches the person asking only after that donor agrees.',
+                'title' => 'Count available blood donors',
+                'description' => 'How many volunteer donors of exactly this blood group are available now (rested '.Blood::gapDays().'+ days), in one district or all of Bangladesh, plus the link to send them a request. Donor names and phone numbers are never returned: a donor\'s number reaches the person asking only after that donor agrees.',
                 'inputSchema' => ['type' => 'object', 'properties' => ['group' => $groups, 'district' => $district], 'required' => ['group'], 'additionalProperties' => false],
                 'annotations' => $readOnly,
             ],
@@ -114,9 +114,10 @@ final class AgentTools
         $query = http_build_query(array_filter(['group' => $group, 'district' => $district]));
 
         return implode("\n", [
-            "$ready $group ".($ready === 1 ? 'donor is' : 'donors are')." ready to give now in $where ($listed listed in total).",
+            "$ready $group ".($ready === 1 ? 'donor is' : 'donors are')." available in $where ($listed listed in total).",
+            'This counts listed volunteers, not blood stock. Medical staff decide at donation whether each person can give.',
             'Only donors of exactly '.$group.' are matched; the hospital crossmatch decides anything wider.',
-            'To reach them, send a request (free): '.url('/requests/new?'.$query).' Ready matching donors get an SMS at once, and anyone who taps "I can donate" has their name and number sent to the requester by SMS.',
+            'To reach them, send a request (free): '.url('/requests/new?'.$query).' Available matching donors get an SMS at once, and anyone who taps "I can donate" has their name and number sent to the requester by SMS.',
             'Donor list (names only, no numbers): '.url('/donors?'.$query),
         ]);
     }

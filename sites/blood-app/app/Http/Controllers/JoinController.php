@@ -72,6 +72,9 @@ class JoinController extends Controller
             'district' => ['required', Rule::in(array_keys(Districts::all()))],
             'area' => ['nullable', 'string', 'max:120'],
             'last_donated' => ['nullable', 'date', 'before_or_equal:today', 'after:2000-01-01'],
+            'consent' => ['accepted'],
+        ], [
+            'consent.accepted' => 'যোগ দিতে সম্মতির ঘরে টিক দিন। / Tick the consent box to join.',
         ]);
 
         DB::transaction(function () use (&$user, $phone, $email, $phoneChecked, $data) {
@@ -94,6 +97,7 @@ class JoinController extends Controller
                 'area' => $data['area'] ?? null,
                 'last_donated' => $data['last_donated'] ?? null,
                 'verified_at' => $phoneChecked ? now() : null,
+                'consented_at' => now(),
             ]);
             if (! empty($data['last_donated'])) {
                 Donation::create(['user_id' => $user->id, 'donated_on' => $data['last_donated'], 'source' => 'reported']);

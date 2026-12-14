@@ -41,8 +41,8 @@ final class InfoPages
             'key' => 'about',
             'title' => ['আমাদের কথা', 'About us'],
             'intro' => [
-                'ExSabujian Blood হলো '.self::ORG_BN.'-এর বিনামূল্যের রক্তদাতা সেবা। জরুরি রক্ত দরকার এমন রোগীর পরিবারকে প্রস্তুত, স্বেচ্ছাসেবী রক্তদাতার সাথে দ্রুত মিলিয়ে দেয়।',
-                'ExSabujian Blood is the free blood donor service of '.self::ORG_EN.'. It connects patients\' families who need blood urgently with ready, volunteer donors.',
+                'ExSabujian Blood হলো '.self::ORG_BN.'-এর বিনামূল্যের রক্তদাতা সেবা। জরুরি রক্ত দরকার এমন রোগীর পরিবারকে সক্রিয়, স্বেচ্ছাসেবী রক্তদাতার সাথে দ্রুত মিলিয়ে দেয়।',
+                'ExSabujian Blood is the free blood donor service of '.self::ORG_EN.'. It connects patients\' families who need blood urgently with available volunteer donors.',
             ],
             'sections' => [
                 [
@@ -63,7 +63,7 @@ final class InfoPages
                     'h' => ['কীভাবে কাজ করে', 'How it works'],
                     'items' => [
                         ['রক্ত দরকার হলে রোগীর গ্রুপ, হাসপাতাল, জেলা ও তারিখ দিয়ে অনুরোধ পাঠান।', 'Send a request with the patient\'s blood group, hospital, district and date.'],
-                        ['একই গ্রুপের, ওই জেলার এবং এখন রক্ত দিতে পারবেন এমন দাতারা সাথে সাথে এসএমএস পান।', 'Ready donors of the same group in that district get an SMS at once.'],
+                        ['একই গ্রুপের, ওই জেলার এবং এখন রক্ত দিতে পারবেন এমন দাতারা সাথে সাথে এসএমএস পান।', 'Available donors of the same group in that district get an SMS at once.'],
                         ['কোনো দাতা "আমি দিতে পারব" চাপলে তার নাম ও ফোন নম্বর আপনাকে এসএমএসে পাঠানো হয়।', 'When a donor taps "I can donate", you get their name and phone number by SMS.'],
                         ["একজন দাতা আবার রক্ত দিতে পারেন আগের রক্তদানের $gap দিন পর।", "A donor can give again $gap days after their last donation."],
                     ],

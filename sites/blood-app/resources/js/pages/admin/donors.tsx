@@ -164,7 +164,7 @@ export default function AdminDonors({ filters, donors, counts }: Props) {
                                 )}
                                 {d.ready && (
                                     <Pill className="bg-forest-50 text-forest-700">
-                                        প্রস্তুত
+                                        সক্রিয়
                                     </Pill>
                                 )}
                             </div>

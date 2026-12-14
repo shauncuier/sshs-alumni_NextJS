@@ -21,9 +21,13 @@ it('sends an unknown phone on to the donor form', function () {
     $this->post('/login/verify', ['phone' => '01912345678', 'code' => $code])->assertRedirect(route('join'));
     $this->assertGuest();
 
-    $this->post('/join', ['name' => 'New Donor', 'blood_group' => 'A+', 'district' => 'feni'])->assertRedirect(route('me'));
+    $this->post('/join', ['name' => 'New Donor', 'blood_group' => 'A+', 'district' => 'feni'])->assertSessionHasErrors('consent');
+    expect(User::where('phone', '01912345678')->exists())->toBeFalse();
+
+    $this->post('/join', ['name' => 'New Donor', 'blood_group' => 'A+', 'district' => 'feni', 'consent' => '1'])->assertRedirect(route('me'));
     $u = User::where('phone', '01912345678')->first();
-    expect($u->donorProfile->blood_group)->toBe('A+')
+    expect($u->donorProfile->consented_at)->not->toBeNull()
+        ->and($u->donorProfile->blood_group)->toBe('A+')
         ->and($u->donorProfile->isListed())->toBeTrue(); // phone checked by SMS: listed at once
     $this->assertAuthenticatedAs($u);
 });
@@ -107,7 +111,7 @@ it('lets a new person join by email link as a guest, listed once an admin checks
     $this->get('/join')->assertInertia(fn ($p) => $p->where('verifiedEmail', 'new@example.test')->where('verifiedPhone', null));
 
     $this->post('/join', ['name' => 'New Guest', 'blood_group' => 'B+', 'district' => 'feni'])->assertSessionHasErrors('phone');
-    $this->post('/join', ['phone' => '01912000111', 'name' => 'New Guest', 'blood_group' => 'B+', 'district' => 'feni'])->assertRedirect(route('me'));
+    $this->post('/join', ['phone' => '01912000111', 'name' => 'New Guest', 'blood_group' => 'B+', 'district' => 'feni', 'consent' => '1'])->assertRedirect(route('me'));
     $u = User::where('email', 'new@example.test')->first();
     expect($u->phone)->toBe('01912000111')
         ->and($u->isMember())->toBeFalse()

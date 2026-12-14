@@ -181,8 +181,8 @@ function StatusCard({ p }: { p: Profile }) {
                     />
                 ) : p.ready ? (
                     <Bi
-                        bn="আপনি রক্ত দিতে প্রস্তুত"
-                        en="Ready to donate"
+                        bn="আপনি অনুরোধ পাবেন"
+                        en="Available: 120 days have passed"
                         stack
                         className="text-lg font-bold"
                         enClassName="text-forest-200"
@@ -190,8 +190,8 @@ function StatusCard({ p }: { p: Profile }) {
                 ) : (
                     <>
                         <Bi
-                            bn={`আর ${bnDigits(p.days_left)} দিন পর আবার দিতে পারবেন`}
-                            en={`Ready again on ${p.next_date}`}
+                            bn={`আর ${bnDigits(p.days_left)} দিন পর আবার অনুরোধ পাবেন`}
+                            en={`Available again on ${p.next_date}`}
                             stack
                             className="text-lg font-bold"
                         />

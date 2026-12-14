@@ -26,7 +26,7 @@ class AgentController extends Controller
             'version' => '1.0',
             'protocolVersion' => McpController::PROTOCOLS[1],
             'serverInfo' => ['name' => 'exsabujian-blood', 'title' => 'ExSabujian Blood', 'version' => McpController::VERSION],
-            'description' => 'Free blood donor service in Bangladesh, run by Praktan Sabujian Parishad. Read-only tools: ready donor counts by blood group and district, open blood requests, blood banks and donation rules. No personal data.',
+            'description' => 'Free blood donor service in Bangladesh, run by Praktan Sabujian Parishad. Read-only tools: available donor counts by blood group and district, open blood requests, blood banks and donation rules. No personal data.',
             'iconUrl' => url('/favicon.svg'),
             'documentationUrl' => url('/llms.txt'),
             'websiteUrl' => url('/'),

@@ -127,6 +127,7 @@ function DonorForm({
         district: defaultDistrict,
         area: '',
         last_donated: '',
+        consent: false,
     });
     const e = form.errors;
 
@@ -296,6 +297,48 @@ function DonorForm({
                     )}
                 </div>
             </Card>
+            <div>
+                <label className="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-white p-4 text-sm">
+                    <input
+                        type="checkbox"
+                        name="consent"
+                        checked={form.data.consent}
+                        onChange={(ev) =>
+                            form.setData('consent', ev.target.checked)
+                        }
+                        aria-invalid={!!e.consent}
+                        aria-describedby={
+                            e.consent ? 'consent-error' : undefined
+                        }
+                        className="mt-0.5 size-5 shrink-0 accent-blood-600"
+                        required
+                    />
+                    <span>
+                        রক্তের অনুরোধের জন্য আমাকে এসএমএস ও ইমেইলে যোগাযোগ করা যাবে।
+                        আমি স্বেচ্ছায় যোগ দিচ্ছি এবং{' '}
+                        <Link
+                            href="/terms"
+                            className="font-semibold text-forest-700 underline"
+                        >
+                            শর্তাবলি ও গোপনীয়তা
+                        </Link>{' '}
+                        মেনে নিচ্ছি।
+                        <small lang="en" className="mt-1 block">
+                            I agree to be contacted by SMS and email for blood
+                            requests, I join voluntarily, and I accept the terms
+                            and privacy policy.
+                        </small>
+                    </span>
+                </label>
+                {e.consent && (
+                    <p
+                        id="consent-error"
+                        className="mt-1.5 text-sm font-medium text-blood-700"
+                    >
+                        {e.consent}
+                    </p>
+                )}
+            </div>
             <p className="flex gap-2 text-xs text-muted">
                 <ShieldIcon className="size-4 shrink-0" />
                 আপনার নম্বর কখনো দেখানো হয় না। আপনি "হ্যাঁ" বললে শুধু সেই রোগীর পরিবার
@@ -304,7 +347,11 @@ function DonorForm({
             <Button
                 type="submit"
                 size="lg"
-                disabled={form.processing || !form.data.blood_group}
+                disabled={
+                    form.processing ||
+                    !form.data.blood_group ||
+                    !form.data.consent
+                }
             >
                 <Bi
                     bn="যোগ দিন"

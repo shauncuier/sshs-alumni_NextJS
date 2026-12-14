@@ -89,15 +89,16 @@ export default function Home({
                             lang="en"
                             className="mt-1.5 text-sm text-white/75 md:mt-2 md:text-base"
                         >
-                            Need blood urgently? Reach ready donors in a minute.
+                            Need blood urgently? Reach available donors in a
+                            minute.
                         </p>
                         <p className="mt-4 hidden max-w-md text-white/85 sm:block">
                             {bnDigits(stats.donors)} জন রক্তদাতা — সবুজিয়ান পরিবারের
-                            সদস্য ও স্বেচ্ছাসেবী। এখনই{' '}
+                            সদস্য ও স্বেচ্ছাসেবী। এখন সক্রিয়{' '}
                             <b className="text-white">
                                 {bnDigits(stats.ready)} জন
-                            </b>{' '}
-                            রক্ত দিতে প্রস্তুত।
+                            </b>
+                            , যাদের শেষ রক্তদানের পর ১২০ দিন পার হয়েছে।
                         </p>
                         <ul className="mt-5 hidden flex-col gap-2 text-sm text-white/90 md:flex">
                             {[
@@ -137,7 +138,7 @@ export default function Home({
                                 className="font-semibold text-forest-900"
                             />
                             <span className="hidden shrink-0 text-xs text-muted sm:inline">
-                                প্রস্তুত দাতা
+                                সক্রিয় দাতা
                             </span>
                         </h2>
                         <div
@@ -205,7 +206,7 @@ export default function Home({
                                     <b className="text-forest-900">
                                         {bnDigits(canGive[group] ?? 0)} জন
                                     </b>{' '}
-                                    প্রস্তুত।
+                                    সক্রিয়।
                                 </>
                             ) : (
                                 'গ্রুপ জানা না থাকলেও অনুরোধ পাঠাতে পারবেন।'
@@ -248,7 +249,7 @@ export default function Home({
             >
                 <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-card bg-white text-center shadow-lift">
                     {[
-                        [stats.ready, 'প্রস্তুত দাতা', 'Ready donors'],
+                        [stats.ready, 'সক্রিয় দাতা', 'Available donors'],
                         [stats.open, 'খোলা অনুরোধ', 'Open requests'],
                         [stats.fulfilledAll, 'রক্ত পেয়েছেন', 'Helped'],
                     ].map(([n, bn, en]) => (
@@ -265,6 +266,14 @@ export default function Home({
                         </div>
                     ))}
                 </dl>
+                <p className="mt-3 px-2 text-center text-xs text-muted">
+                    সক্রিয় দাতা মানে তালিকায় থাকা দাতা, রক্তের মজুদ নয়। কেউ রক্ত দিতে পারবেন
+                    কি না, তা হাসপাতালের চিকিৎসক পরীক্ষা করে ঠিক করবেন।{' '}
+                    <span lang="en">
+                        Counts are listed donors, not blood stock. Medical staff
+                        decide whether a donor can give.
+                    </span>
+                </p>
             </section>
 
             {/* 3. Requests open now. */}

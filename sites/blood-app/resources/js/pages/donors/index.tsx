@@ -136,7 +136,7 @@ export default function Donors({
                             onChange={(e) => go({ ready: e.target.checked })}
                             className="size-4 accent-blood-600"
                         />
-                        শুধু প্রস্তুত
+                        শুধু সক্রিয়
                     </label>
                 </div>
             </div>
@@ -152,8 +152,8 @@ export default function Donors({
                             সবাইকে একসাথে অনুরোধ পাঠান
                         </span>
                         <span className="text-sm text-white/85">
-                            {bnDigits(readyCount ?? 0)} জন প্রস্তুত দাতা এসএমএস পাবেন
-                            · Text all ready donors
+                            {bnDigits(readyCount ?? 0)} জন সক্রিয় দাতা এসএমএস পাবেন
+                            · Text all available donors
                         </span>
                     </span>
                     <span

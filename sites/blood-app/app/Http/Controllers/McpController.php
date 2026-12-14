@@ -18,7 +18,7 @@ class McpController extends Controller
 
     public const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
-    public const INSTRUCTIONS = 'Read-only tools of ExSabujian Blood, a free blood donor service in Bangladesh. Use find_donors to see how many ready donors of a blood group a district has, list_open_requests for patients who need blood now, list_blood_banks for blood banks with phone numbers, and donor_eligibility for who can give. Donor names and numbers are never returned; to reach donors, give the person the request link from find_donors.';
+    public const INSTRUCTIONS = 'Read-only tools of ExSabujian Blood, a free blood donor service in Bangladesh. Use find_donors to see how many available donors of a blood group a district has, list_open_requests for patients who need blood now, list_blood_banks for blood banks with phone numbers, and donor_eligibility for who can give. Donor names and numbers are never returned; to reach donors, give the person the request link from find_donors.';
 
     public function handle(Request $request): JsonResponse|Response
     {

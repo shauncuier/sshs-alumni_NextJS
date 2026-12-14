@@ -22,7 +22,7 @@ final class HomeContent
                 'q' => 'অনুরোধ পাঠালে কী হয়?',
                 'q_en' => 'What happens after I send a request?',
                 'a' => 'রোগীর গ্রুপের সাথে মেলে, আপনার জেলায় আছেন এবং এখন রক্ত দিতে পারবেন এমন দাতারা সাথে সাথে এসএমএস পান। কেউ "আমি দিতে পারব" চাপলে তার নাম ও ফোন নম্বর আপনাকে এসএমএসে পাঠানো হয়।',
-                'a_en' => 'Ready donors with a matching group in your district get an SMS at once. When one taps "I can donate", you get their name and phone number by SMS.',
+                'a_en' => 'Available donors with a matching group in your district get an SMS at once. When one taps "I can donate", you get their name and phone number by SMS.',
             ],
             [
                 'q' => 'কেউ সাড়া না দিলে?',
