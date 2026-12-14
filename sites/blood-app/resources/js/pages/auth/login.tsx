@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { OrgLogo } from '@/components/brand';
 import { useState } from 'react';
 import { EmailLink } from '@/components/email-link';
 import { MailIcon, PhoneIcon } from '@/components/icons';
@@ -22,7 +23,8 @@ export default function Login({ codeSentTo, mode }: Props) {
     return (
         <div className="mx-auto max-w-md px-4 py-8 md:py-14">
             <Head title="সাইন ইন" />
-            <div className="mb-6 text-center">
+            <div className="mb-6 flex flex-col items-center text-center">
+                <OrgLogo size={72} className="mb-3" />
                 <h1 className="text-2xl font-bold text-forest-900">সাইন ইন</h1>
                 <p lang="en" className="text-sm text-muted">
                     Sign in

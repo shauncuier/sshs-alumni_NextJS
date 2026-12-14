@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta name="theme-color" content="#06281e">
+        <meta name="theme-color" content="#064b2e">
         <meta name="csp-nonce" content="{{ Vite::cspNonce() }}">
         @php($seo = \App\Support\Seo::forRoute(request()->route()?->getName()))
         <meta name="description" content="{{ $description ?? $seo['description'] }}">

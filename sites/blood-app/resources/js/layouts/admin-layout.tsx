@@ -1,9 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
+import { BrandLockup } from '@/components/brand';
 import { Flash } from '@/components/flash';
 import {
     BuildingIcon,
     ChartIcon,
-    DropIcon,
     ListIcon,
     LogOutIcon,
     MessageIcon,
@@ -70,22 +70,7 @@ export default function AdminLayout({
             <Flash />
             <aside className="bg-forest-900 text-forest-100 md:sticky md:top-0 md:flex md:h-dvh md:flex-col">
                 <div className="flex h-14 items-center gap-2 px-4 md:h-16">
-                    <Link
-                        href="/"
-                        className="flex items-center gap-2.5 font-display text-lg font-bold text-white"
-                    >
-                        <span className="flex size-9 items-center justify-center rounded-xl bg-white text-blood-600">
-                            <DropIcon
-                                className="size-4"
-                                fill="currentColor"
-                                stroke="none"
-                            />
-                        </span>
-                        রক্তদান{' '}
-                        <small lang="en" className="!text-forest-200">
-                            Admin
-                        </small>
-                    </Link>
+                    <BrandLockup dark compact />
                 </div>
                 <nav
                     aria-label="Admin"

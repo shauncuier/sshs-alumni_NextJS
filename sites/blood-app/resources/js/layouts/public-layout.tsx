@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { BrandLockup, OrgLogo } from '@/components/brand';
 import { Flash } from '@/components/flash';
 import {
     DropIcon,
@@ -26,32 +27,6 @@ function isActive(url: string, href: string) {
         : path === href || path.startsWith(href + '/');
 }
 
-export function Logo({ className }: { className?: string }) {
-    return (
-        <Link
-            href="/"
-            className={cn('flex items-center gap-2.5', className)}
-            aria-label="রক্তদান হোম / Home"
-        >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-linear-to-br from-blood-500 to-blood-700 text-white shadow-glow">
-                <DropIcon
-                    className="size-5"
-                    fill="currentColor"
-                    stroke="none"
-                />
-            </span>
-            <span className="flex flex-col leading-none">
-                <span className="font-display text-xl font-bold text-forest-900">
-                    রক্তদান
-                </span>
-                <small lang="en" className="mt-0.5 text-xs">
-                    ExSabujian Blood
-                </small>
-            </span>
-        </Link>
-    );
-}
-
 export default function PublicLayout({
     children,
 }: {
@@ -76,10 +51,10 @@ export default function PublicLayout({
             )}
             <header className="sticky top-0 z-40 border-b border-line/70 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-                    <Logo />
+                    <BrandLockup className="mr-auto lg:mr-0" />
                     <nav
                         aria-label="Main"
-                        className="mx-auto hidden items-center gap-1 rounded-full bg-paper p-1 md:flex"
+                        className="mx-auto hidden items-center gap-1 rounded-full bg-paper p-1 lg:flex"
                     >
                         {nav.map((n) => (
                             <Link
@@ -89,19 +64,19 @@ export default function PublicLayout({
                                 aria-current={
                                     isActive(url, n.href) ? 'page' : undefined
                                 }
-                                className="rounded-full px-4 py-1.5 text-sm font-medium text-muted transition-[background-color,color,box-shadow] hover:text-forest-900 aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-forest-900 aria-[current=page]:shadow-card"
+                                className="rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap text-muted transition-[background-color,color,box-shadow] hover:text-forest-900 aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-forest-900 aria-[current=page]:shadow-card"
                             >
                                 {n.bn}
                             </Link>
                         ))}
                     </nav>
-                    <div className="ml-auto flex items-center gap-2 md:ml-0">
+                    <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
                         <Link
                             href="/requests/new"
                             className={buttonClass(
                                 'primary',
                                 'sm',
-                                'hidden md:inline-flex',
+                                'hidden lg:inline-flex',
                             )}
                         >
                             <DropPlusIcon className="size-4" /> রক্ত চাই
@@ -165,19 +140,36 @@ export default function PublicLayout({
 
             <footer className="no-print pb-tabbar mt-16 rounded-t-[2rem] bg-forest-900 text-forest-100">
                 <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-6 px-4 py-8 text-sm">
-                    <div>
-                        <div className="font-display text-lg font-semibold text-white">
-                            প্রাক্তন সবুজিয়ান পরিষদ
-                        </div>
-                        <small lang="en" className="block !text-forest-200">
-                            Praktan Sabujian Parishad
-                        </small>
+                    <div className="flex max-w-sm gap-4">
                         <a
-                            href="https://www.exsabujian.org"
-                            className="mt-2 inline-block text-amber-brand hover:underline"
+                            href="/"
+                            aria-label="ExSabujian Blood, হোম / Home"
+                            className="shrink-0 self-start rounded-2xl bg-white p-1.5"
                         >
-                            www.exsabujian.org
+                            <OrgLogo size={64} />
                         </a>
+                        <div>
+                            <div className="font-display text-lg font-semibold text-white">
+                                প্রাক্তন সবুজিয়ান পরিষদ
+                            </div>
+                            <p className="mt-1 text-forest-100">
+                                ExSabujian Blood: প্রাক্তন সবুজিয়ান পরিষদের (প্রতিষ্ঠা
+                                ২০১৫) বিনামূল্যের স্বেচ্ছা রক্তদাতা সেবা।
+                            </p>
+                            <small
+                                lang="en"
+                                className="mt-1 block !text-forest-200"
+                            >
+                                The free voluntary blood donor service of
+                                Praktan Sabujian Parishad.
+                            </small>
+                            <a
+                                href="https://www.exsabujian.org"
+                                className="mt-2 inline-block text-amber-brand hover:underline"
+                            >
+                                www.exsabujian.org
+                            </a>
+                        </div>
                     </div>
                     <nav
                         className="flex flex-wrap gap-x-5 gap-y-2 [&_a:hover]:text-white"
@@ -222,7 +214,7 @@ function TabBar({ url, signedIn }: { url: string; signedIn: boolean }) {
     return (
         <nav
             aria-label="Main (phone)"
-            className="no-print fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-full bg-white/90 shadow-lift ring-1 ring-black/5 backdrop-blur-md md:hidden"
+            className="no-print fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-full bg-white/90 shadow-lift ring-1 ring-black/5 backdrop-blur-md lg:hidden"
         >
             <ul className="grid grid-cols-5">
                 {tabs.map((t) => {

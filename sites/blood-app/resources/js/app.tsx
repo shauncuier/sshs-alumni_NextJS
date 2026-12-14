@@ -14,7 +14,7 @@ void createInertiaApp({
     layout: (name) => (name.startsWith('admin/') ? AdminLayout : PublicLayout),
     nonce,
     progress: {
-        color: '#f5b301',
+        color: '#d6ad36',
         showSpinner: false,
     },
 });

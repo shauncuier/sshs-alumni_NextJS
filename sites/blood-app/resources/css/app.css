@@ -11,22 +11,28 @@
         var(--font-anek-bangla), 'Anek Bangla', var(--font-noto-sans-bengali),
         ui-sans-serif, system-ui, sans-serif;
 
-    /* Brand: dark green + amber of প্রাক্তন সবুজিয়ান পরিষদ, blood red for action. */
-    --color-forest-50: #edf4f0;
-    --color-forest-100: #d3e5db;
-    --color-forest-200: #a6cbb8;
-    --color-forest-600: #12553f;
-    --color-forest-700: #0c4030;
-    --color-forest-800: #093325;
-    --color-forest-900: #06281e;
-    --color-amber-brand: #f5b301;
-    --color-amber-soft: #fff4d1;
-    --color-amber-ink: #7a5800;
-    --color-blood-50: #fcf0f1;
-    --color-blood-100: #f6d5d9;
-    --color-blood-500: #d42a3c;
-    --color-blood-600: #b81d2e;
-    --color-blood-700: #941624;
+    /*
+     * Brand, from the crest of প্রাক্তন সবুজিয়ান পরিষদ: forest green for identity and
+     * navigation, gold for highlights; blood red only for blood actions, alerts and groups.
+     */
+    --color-forest-50: #ecf5f0;
+    --color-forest-100: #d1e6da;
+    --color-forest-200: #a3ccb5;
+    --color-forest-600: #0a5c39;
+    --color-forest-700: #064b2e;
+    --color-forest-800: #003d26;
+    --color-forest-900: #102a1d;
+    /* Gold (named amber in class names). On white use it for fills, never for text. */
+    --color-amber-brand: #d6ad36;
+    --color-amber-soft: #faf3dd;
+    --color-amber-ink: #6b5310;
+    --color-gold-soft: #ead08a;
+    --color-blood-50: #fef2f2;
+    --color-blood-100: #fde2e2;
+    --color-blood-300: #fca5a5;
+    --color-blood-500: #dc2626;
+    --color-blood-600: #b91c1c;
+    --color-blood-700: #991b1b;
     --color-ink: #0f1f19;
     --color-muted: #56665f;
     --color-line: #e2e8e5;
@@ -40,7 +46,7 @@
         0 1px 2px rgb(15 31 25 / 0.04), 0 6px 20px -6px rgb(15 31 25 / 0.08);
     --shadow-lift:
         0 2px 6px rgb(15 31 25 / 0.06), 0 18px 40px -12px rgb(15 31 25 / 0.22);
-    --shadow-glow: 0 10px 24px -8px rgb(184 29 46 / 0.55);
+    --shadow-glow: 0 10px 24px -8px rgb(185 28 28 / 0.5);
 }
 
 @layer base {
@@ -59,8 +65,10 @@
         @apply font-display;
         text-wrap: balance;
     }
+    /* Gold ring outside a dark ring: visible on white, green and red surfaces alike. */
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-amber-brand;
+        box-shadow: 0 0 0 2px var(--color-forest-900);
     }
     small[lang='en'],
     .en {
@@ -103,7 +111,7 @@
 .pb-tabbar {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
-@media (min-width: 48rem) {
+@media (min-width: 64rem) {
     .pb-tabbar {
         padding-bottom: 0;
     }

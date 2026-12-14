@@ -15,7 +15,7 @@ const variants: Record<Variant, string> = {
         'bg-linear-to-br from-blood-500 to-blood-700 text-white shadow-glow hover:-translate-y-0.5 hover:brightness-110',
     secondary:
         'bg-linear-to-br from-forest-600 to-forest-900 text-white shadow-[0_10px_24px_-10px_rgb(6_40_30/0.6)] hover:-translate-y-0.5 hover:brightness-125',
-    amber: 'bg-linear-to-br from-[#ffcb3d] to-amber-brand text-forest-900 shadow-[0_10px_24px_-10px_rgb(245_179_1/0.8)] hover:-translate-y-0.5 hover:brightness-105',
+    amber: 'bg-linear-to-br from-[#e6c55a] to-amber-brand text-forest-900 shadow-[0_10px_24px_-10px_rgb(214_173_54/0.8)] hover:-translate-y-0.5 hover:brightness-105',
     outline:
         'border border-line bg-white text-forest-900 shadow-card hover:-translate-y-0.5 hover:border-forest-200 hover:shadow-lift',
     ghost: 'text-forest-700 hover:bg-forest-100/60',
