@@ -167,6 +167,7 @@ final class InfoPages
                         ['আমরা কারো তথ্য বিক্রি করি না, বিজ্ঞাপনে ব্যবহার করি না।', 'We never sell anyone\'s information or use it for advertising.'],
                         ['দাতার নম্বর সাইটে প্রকাশ হয় না; দাতা রাজি হলে শুধু সেই অনুরোধকারী পান। সেবা চালাতে সংগঠনের দায়িত্বপ্রাপ্ত স্বেচ্ছাসেবীরা তথ্য দেখতে পারেন।', 'Donor numbers are never published; only the person who asked gets one, after the donor agrees. Volunteers who run the service can see the information to do so.'],
                         ['সাইন ইন ধরে রাখতে আমরা কুকি ব্যবহার করি। বিজ্ঞাপনের কুকি নেই।', 'We use cookies to keep you signed in. There are no advertising cookies.'],
+                        ['কোন পাতা কতজন দেখেন তা বুঝতে Google Analytics (Google Tag Manager দিয়ে) কুকি রাখে। এসএমএসের গোপন লিংক আর পরিচালনার পাতা Google-এ পাঠানো হয় না।', 'Google Analytics (through Google Tag Manager) sets cookies so we can see which pages people use. Secret SMS links and staff pages are never sent to Google.'],
                     ],
                 ],
                 [

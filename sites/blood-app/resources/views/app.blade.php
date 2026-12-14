@@ -25,6 +25,24 @@
             <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! $jsonLd !!}</script>
         @endif
 
+        @if ($gtm = \App\Support\Analytics::gtmFor(request()))
+            {{-- Google Tag Manager. Staff pages and secret links (SMS reply links) are never sent to Google. --}}
+            <script nonce="{{ Vite::cspNonce() }}">
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                (function () {
+                    var hidden = /^\/(admin(\/|$)|r\/[^\/]+\/[^\/]+)/;
+                    var set = function (path) { window['ga-disable-{{ \App\Support\Analytics::GA4_ID }}'] = hidden.test(path); };
+                    set(location.pathname);
+                    document.addEventListener('inertia:before', function (e) { set(new URL(e.detail.visit.url, location.href).pathname); });
+                    document.addEventListener('inertia:navigate', function () { set(location.pathname); });
+                    addEventListener('popstate', function () { set(location.pathname); });
+                })();
+                dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+            </script>
+            <script async nonce="{{ Vite::cspNonce() }}" src="https://www.googletagmanager.com/gtm.js?id={{ $gtm }}"></script>
+        @endif
+
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="Site summary for AI agents">
 

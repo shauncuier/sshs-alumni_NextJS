@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Google Tag Manager container. On in production by default; GTM_ID overrides
+    // it (set GTM_ID= with no value to switch it off).
+    'gtm' => [
+        'id' => env('GTM_ID', env('APP_ENV') === 'production' ? 'GTM-K2KSDTJ9' : null),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
