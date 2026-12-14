@@ -187,6 +187,9 @@ export default function PublicLayout({
                         <Link href="/join">রক্তদাতা হোন</Link>
                         <Link href="/camps">রক্তদান ক্যাম্প</Link>
                         <Link href="/leaderboard">শীর্ষ রক্তদাতা</Link>
+                        <Link href="/about">আমাদের কথা</Link>
+                        <Link href="/contact">যোগাযোগ</Link>
+                        <Link href="/terms">শর্তাবলি ও গোপনীয়তা</Link>
                     </nav>
                     <div className="w-full border-t border-white/10 pt-4 text-xs text-forest-200">
                         Designed &amp; developed by 3s-Soft

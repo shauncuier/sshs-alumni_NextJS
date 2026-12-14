@@ -5,6 +5,7 @@ use App\Http\Controllers\CampController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\DonorController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InfoController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\RequestController;
@@ -17,6 +18,10 @@ Route::get('/donors', [DonorController::class, 'index'])->name('donors');
 Route::get('/banks', [DirectoryController::class, 'banks'])->name('banks');
 Route::get('/leaderboard', [DirectoryController::class, 'leaderboard'])->name('leaderboard');
 Route::inertia('/eligibility', 'eligibility')->name('eligibility');
+Route::get('/about', [InfoController::class, 'about'])->name('about');
+Route::get('/contact', [InfoController::class, 'contact'])->name('contact');
+Route::get('/terms', [InfoController::class, 'terms'])->name('terms');
+Route::redirect('/privacy', '/terms');
 
 Route::get('/camps', [CampController::class, 'index'])->name('camps');
 Route::get('/camps/{camp}', [CampController::class, 'show'])->name('camps.show');

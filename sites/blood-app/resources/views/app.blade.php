@@ -21,11 +21,12 @@
         <meta property="og:image:height" content="630">
         <meta property="og:image:alt" content="ExSabujian Blood: জরুরি রক্ত খুঁজুন, রক্ত দিন">
         <meta name="twitter:card" content="summary_large_image">
-        @if (request()->routeIs('home'))
-            <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! \App\Support\Seo::homeJsonLd() !!}</script>
+        @if ($jsonLd = \App\Support\Seo::jsonLdFor(request()->route()?->getName()))
+            <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! $jsonLd !!}</script>
         @endif
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="alternate" type="text/markdown" href="/llms.txt" title="Site summary for AI agents">
 
         @fonts
 
@@ -41,6 +42,7 @@
             <h1>{{ $seo['title'] }}</h1>
             <p>{{ $seo['description'] }}</p>
             <p><a href="/requests/new">রক্তের অনুরোধ পাঠান · Request blood</a> · <a href="/donors">রক্তদাতা খুঁজুন · Find donors</a> · <a href="/join">রক্তদাতা হোন · Become a donor</a> · <a href="/eligibility">কে রক্ত দিতে পারেন</a></p>
+            <p><a href="/about">আমাদের কথা · About us</a> · <a href="/contact">যোগাযোগ · Contact</a> · <a href="/terms">শর্তাবলি ও গোপনীয়তা · Terms and privacy</a></p>
         </noscript>
     </body>
 </html>

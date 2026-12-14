@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import AdminLayout from '@/layouts/admin-layout';
 import PublicLayout from '@/layouts/public-layout';
+import { registerWebMcpTools } from '@/lib/webmcp';
 
 const appName = import.meta.env.VITE_APP_NAME || 'ExSabujian Blood';
 // The server's per-request CSP nonce, so Inertia's progress-bar <style> is allowed.
@@ -17,3 +18,5 @@ void createInertiaApp({
         showSpinner: false,
     },
 });
+
+void registerWebMcpTools();

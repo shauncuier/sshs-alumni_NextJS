@@ -48,6 +48,18 @@ final class Seo
             'কে রক্ত দিতে পারেন',
             'রক্তদানের যোগ্যতা: বয়স, ওজন, শেষ রক্তদানের পর কত দিন, কখন রক্ত দেবেন না। Who can donate blood: age, weight, gap and deferrals.',
         ],
+        'about' => [
+            'আমাদের কথা',
+            'ExSabujian Blood প্রাক্তন সবুজিয়ান পরিষদের বিনামূল্যের রক্তদাতা সেবা: কারা চালায়, কীভাবে কাজ করে। About the free blood donor service of Praktan Sabujian Parishad.',
+        ],
+        'contact' => [
+            'যোগাযোগ',
+            'প্রাক্তন সবুজিয়ান পরিষদের ইমেইল, ফোন ও ঠিকানা। Contact ExSabujian Blood: email, phone and address.',
+        ],
+        'terms' => [
+            'শর্তাবলি ও গোপনীয়তা',
+            'ব্যবহারের নিয়ম, আমরা কী তথ্য রাখি এবং কীভাবে ব্যবহার করি। Terms of use and privacy of ExSabujian Blood.',
+        ],
         'join' => [
             'রক্তদাতা হোন',
             'এক মিনিটে রক্তদাতা হিসেবে যোগ দিন। নম্বর কখনো প্রকাশ হয় না, প্রতিটি অনুরোধে আপনি নিজে সিদ্ধান্ত নেন। Become a blood donor.',
@@ -72,29 +84,82 @@ final class Seo
         ];
     }
 
-    /** Structured data for the home page: who runs it, the site, and the FAQ. */
-    public static function homeJsonLd(): string
+    /** JSON-LD for a page: who runs the site on home, about and contact; null elsewhere. */
+    public static function jsonLdFor(?string $name): ?string
     {
-        $org = [
-            '@type' => 'NGO',
-            '@id' => 'https://www.exsabujian.org/#org',
-            'name' => 'Praktan Sabujian Parishad',
-            'alternateName' => ['প্রাক্তন সবুজিয়ান পরিষদ', 'ExSabujian'],
-            'url' => 'https://www.exsabujian.org',
+        $graph = match ($name) {
+            'home' => [self::organization(), self::website(), self::faq()],
+            'about' => [self::organization(), self::website(), self::webPage('AboutPage', 'about')],
+            'contact' => [self::organization(), self::website(), self::webPage('ContactPage', 'contact')],
+            default => null,
+        };
+
+        return $graph === null ? null : json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
+    }
+
+    /** The association that runs the site, with its profiles elsewhere (sameAs). */
+    private static function organization(): array
+    {
+        return [
+            '@type' => ['Organization', 'NGO'],
+            '@id' => 'https://www.exsabujian.org/#association',
+            'name' => InfoPages::ORG_EN,
+            'alternateName' => [InfoPages::ORG_BN, 'ExSabujian'],
+            'url' => InfoPages::MAIN_SITE,
             'logo' => url('/favicon.svg'),
-            'email' => 'info@exsabujian.org',
-            'areaServed' => 'BD',
+            'foundingDate' => '2015',
+            'email' => InfoPages::EMAIL,
+            'telephone' => InfoPages::PHONES[0],
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => 'Hafiz Jute Mills, South Sonaichhari',
+                'addressLocality' => 'Sitakunda',
+                'addressRegion' => 'Chattogram',
+                'addressCountry' => 'BD',
+            ],
+            'areaServed' => ['@type' => 'Country', 'name' => 'Bangladesh'],
+            'contactPoint' => array_map(fn (string $p) => [
+                '@type' => 'ContactPoint',
+                'telephone' => $p,
+                'email' => InfoPages::EMAIL,
+                'contactType' => 'customer support',
+                'areaServed' => 'BD',
+                'availableLanguage' => ['bn', 'en'],
+            ], InfoPages::PHONES),
+            'sameAs' => InfoPages::PROFILES,
+            'knowsAbout' => ['Blood donation', 'Voluntary blood donors'],
         ];
-        $site = [
+    }
+
+    private static function website(): array
+    {
+        return [
             '@type' => 'WebSite',
             '@id' => url('/').'#site',
             'name' => self::SITE,
             'alternateName' => 'রক্তদান · প্রাক্তন সবুজিয়ান পরিষদ',
             'url' => url('/'),
             'inLanguage' => ['bn', 'en'],
-            'publisher' => ['@id' => $org['@id']],
+            'publisher' => ['@id' => 'https://www.exsabujian.org/#association'],
         ];
-        $faq = [
+    }
+
+    private static function webPage(string $type, string $route): array
+    {
+        return [
+            '@type' => $type,
+            '@id' => url('/'.$route).'#page',
+            'url' => url('/'.$route),
+            'name' => self::PAGES[$route][0],
+            'isPartOf' => ['@id' => url('/').'#site'],
+            'about' => ['@id' => 'https://www.exsabujian.org/#association'],
+            'inLanguage' => ['bn', 'en'],
+        ];
+    }
+
+    private static function faq(): array
+    {
+        return [
             '@type' => 'FAQPage',
             'mainEntity' => array_map(fn ($f) => [
                 '@type' => 'Question',
@@ -102,7 +167,5 @@ final class Seo
                 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']],
             ], HomeContent::faq()),
         ];
-
-        return json_encode(['@context' => 'https://schema.org', '@graph' => [$org, $site, $faq]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
     }
 }

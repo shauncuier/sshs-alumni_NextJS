@@ -1,4 +1,8 @@
+# Content signals (https://contentsignals.org): search engines and AI answers may use
+# these pages; they may not be used to train AI models.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
 Disallow: /admin
 Disallow: /me
 Disallow: /login
