@@ -8,6 +8,8 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-14
+
 ### Fixed
 
 - Site search (the magnifier in the menu, Ctrl+K) now finds every member. It only knew the 200 members of the oldest batches, so most members from newer batches never showed up. It also finds members by their Bangla name and by SSC year, and links to the full list in the directory when there are more matches.
@@ -406,7 +408,8 @@ This is the first numbered version; earlier work is in the git history.
   were not shipped. The email logo was missing for the same reason.
 - A donation made while registering now shows on the verification page.
 
-[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.18.0...HEAD
+[Unreleased]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.18.1...HEAD
+[1.18.1]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.18.0...v1.18.1
 [1.18.0]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.8...v1.18.0
 [1.17.8]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.7...v1.17.8
 [1.17.7]: https://github.com/shauncuier/sshs-alumni_NextJS/compare/v1.17.6...v1.17.7
