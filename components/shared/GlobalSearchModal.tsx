@@ -39,7 +39,13 @@ const matches = (value: string | null | undefined, q: string) => !!value && valu
 
 export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const [query, setQuery] = useState("");
+  // Alumni are searched on the server: the directory is too big to load whole (544 members on
+  // 2026-12-14, the old 200-member download only held the oldest batches) and the server also
+  // matches Bangla names. `alumniFor` is the query the current results belong to.
   const [alumni, setAlumni] = useState<SearchAlumnus[]>([]);
+  const [alumniTotal, setAlumniTotal] = useState(0);
+  const [alumniFor, setAlumniFor] = useState("");
+  const [alumniError, setAlumniError] = useState(false);
   const [batches, setBatches] = useState<SearchBatch[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -47,12 +53,10 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
   useEffect(() => {
     if (!isOpen || loaded) return;
     Promise.all([
-      getJson<{ alumni: SearchAlumnus[] }>("/api/alumni?limit=200"),
       getJson<{ batches: SearchBatch[] }>("/api/batches"),
       getJson<{ events: EventItem[] }>("/api/events"),
     ])
-      .then(([a, b, e]) => {
-        setAlumni(a.alumni);
+      .then(([b, e]) => {
         setBatches(b.batches);
         setEvents(e.events);
         setLoadError(false);
@@ -60,6 +64,33 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
       })
       .catch(() => setLoadError(true));
   }, [isOpen, loaded]);
+
+  const q = query.trim().toLowerCase();
+
+  // Ask the server once typing pauses; a reply for an older query is dropped.
+  useEffect(() => {
+    if (!isOpen || q.length < 2) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      getJson<{ alumni: SearchAlumnus[]; total: number }>(`/api/alumni?limit=8&q=${encodeURIComponent(q)}`)
+        .then((a) => {
+          if (stale) return;
+          setAlumni(a.alumni);
+          setAlumniTotal(a.total);
+          setAlumniError(false);
+          setAlumniFor(q);
+        })
+        .catch(() => {
+          if (stale) return;
+          setAlumniError(true);
+          setAlumniFor(q);
+        });
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [isOpen, q]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -77,18 +108,10 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
 
   if (!isOpen) return null;
 
-  const q = query.trim().toLowerCase();
-
-  const filteredAlumni = q
-    ? alumni.filter(
-        (a) =>
-          matches(a.fullName, q) ||
-          matches(a.profession, q) ||
-          matches(a.company, q) ||
-          matches(a.locationCity, q) ||
-          String(a.sscBatch).includes(q)
-      )
-    : [];
+  // Results shown only once they belong to what is typed now; until then the search is still running.
+  const alumniReady = q.length >= 2 && alumniFor === q;
+  const filteredAlumni = alumniReady && !alumniError ? alumni : [];
+  const alumniSearching = q.length >= 2 && !alumniReady;
 
   // Only batches with registered members are worth surfacing; the rest are empty pages.
   const filteredBatches = q
@@ -102,6 +125,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
     : [];
 
   const totalResults = filteredAlumni.length + filteredBatches.length + filteredEvents.length;
+  const alumniCount = alumniReady && !alumniError ? alumniTotal : 0;
 
   // Suggest the batches that actually have members, largest first.
   const suggestions = batches
@@ -147,7 +171,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
 
         {/* Results Area */}
         <div className="overflow-y-auto p-4 space-y-5">
-          {query && loadError && (
+          {q && (loadError || (alumniReady && alumniError)) && (
             <p role="alert" className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
               Search data couldn&apos;t be loaded. Please close search and try again.
             </p>
@@ -169,7 +193,11 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
             </div>
           )}
 
-          {query && totalResults === 0 && (
+          {q && alumniSearching && totalResults === 0 && (
+            <p className="py-12 text-center text-sm text-slate-400" aria-live="polite">Searching…</p>
+          )}
+
+          {q && !alumniSearching && totalResults === 0 && (
             <div className="py-12 text-center text-slate-400">
               <p className="text-base font-medium text-slate-600">No results found for &ldquo;{query}&rdquo;</p>
               <p className="text-sm mt-1">Try searching by batch year (e.g. 2008), profession, or classmate name.</p>
@@ -180,7 +208,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
           {filteredAlumni.length > 0 && (
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 px-1">
-                <User className="w-3.5 h-3.5" /> Alumni ({filteredAlumni.length})
+                <User className="w-3.5 h-3.5" /> Alumni ({alumniCount})
               </div>
               <div className="space-y-1">
                 {filteredAlumni.slice(0, 4).map((alumnus) => (
@@ -209,6 +237,15 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
                   </Link>
                 ))}
               </div>
+              {alumniCount > 4 && (
+                <Link
+                  href={`/alumni?q=${encodeURIComponent(query.trim())}`}
+                  onClick={onClose}
+                  className="mt-1 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:underline"
+                >
+                  See all {alumniCount} in the directory <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
             </div>
           )}
 

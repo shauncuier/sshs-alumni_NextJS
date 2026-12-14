@@ -8,6 +8,10 @@ How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- Site search (the magnifier in the menu, Ctrl+K) now finds every member. It only knew the 200 members of the oldest batches, so most members from newer batches never showed up. It also finds members by their Bangla name and by SSC year, and links to the full list in the directory when there are more matches.
+
 ## [1.18.0] - 2026-12-14
 
 ### Added

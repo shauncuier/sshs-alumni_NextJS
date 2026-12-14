@@ -77,6 +77,8 @@ export async function GET(req: Request) {
           { profession: { contains: q } },
           { company: { contains: q } },
           { locationCity: { contains: q } },
+          // A four-digit search is usually an SSC year ("2008").
+          ...(/^\d{4}$/.test(q) ? [{ sscBatch: parseInt(q, 10) }] : []),
         ],
       });
     }

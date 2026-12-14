@@ -55,3 +55,25 @@ it("pages through the whole directory and reports the real total, not just one p
   // Nonsense offsets are treated as 0.
   expect((await page("limit=2&offset=-5")).alumni[0].fullName).toBe("A");
 });
+
+it("search finds members by SSC year and by Bangla name", async () => {
+  // 2026-12-14: home search only knew the oldest 200 members and never matched Bangla names.
+  const people = [
+    { name: "Rahim", bn: "রহিম", batch: 1995 },
+    { name: "Karim", bn: "করিম", batch: 2008 },
+  ];
+  for (const p of people) {
+    const { id } = await makeMember();
+    await prisma.alumniProfile.update({
+      where: { userId: id },
+      data: { fullName: p.name, fullNameBn: p.bn, sscBatch: p.batch },
+    });
+  }
+  const names = async (q: string) =>
+    (await (await directory(new Request(`http://x/api/alumni?q=${encodeURIComponent(q)}`))).json()).alumni.map(
+      (a: { fullName: string }) => a.fullName
+    );
+  expect(await names("2008")).toEqual(["Karim"]);
+  expect(await names("রহিম")).toEqual(["Rahim"]);
+  expect(await names("kar")).toEqual(["Karim"]);
+});
